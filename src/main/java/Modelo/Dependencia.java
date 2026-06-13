@@ -9,16 +9,16 @@ package Modelo;
  * @author carl
  */
 public class Dependencia {
-    private String direccion;
+    private String nombre;
     private int id;
 
     public Dependencia(String direccion, int id) {
-        this.direccion = direccion;
+        this.nombre = direccion;
         this.id = id;
     }
 
-    public String getDireccion() {
-        return direccion;
+    public String getNombre() {
+        return nombre;
     }
 
     public int getId() {

@@ -4,18 +4,47 @@
  */
 package Modelo;
 
-import javax.crypto.SecretKey;
+import java.nio.file.Paths;
 
 /**
  *
  * @author carl
  */
 public class Documento {
+    private int id;
     private String nombreArchivo;
-    private String rutaArchivoEncriptado;
+    private String rutaPdf;
     
-    public Documento(String nombreArchivo, String rutaArchivoEncriptado) {
+    public Documento (String ruta) {
+        rutaPdf = ruta;
+        nombreArchivo = Paths.get(ruta).getFileName().toString();
+    }
+
+    public int getId() {
+        return id;
+    }
+
+    public void setId(int id) {
+        this.id = id;
+    }
+
+    public String getNombreArchivo() {
+        return nombreArchivo;
+    }
+
+    public void setNombreArchivo(String nombreArchivo) {
         this.nombreArchivo = nombreArchivo;
-        this.rutaArchivoEncriptado = rutaArchivoEncriptado;
+    }
+
+    public String getRutaPdf() {
+        return rutaPdf;
+    }
+
+    public void setRutaPdf(String rutaPdf) {
+        this.rutaPdf = rutaPdf;
+    }
+
+    public void encriptar() {
+        
     }
 }

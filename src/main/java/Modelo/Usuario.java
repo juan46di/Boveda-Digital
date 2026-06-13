@@ -4,7 +4,7 @@
  */
 package Modelo;
 
-import java.util.ArrayList;
+import java.util.Map;
 import java.util.Scanner;
 
 /**
@@ -16,16 +16,20 @@ public abstract class Usuario {
     protected String userid;
     protected Dependencia dependencia;
     protected ModuloAutenticacion module;
+    protected Scanner scanner;
+    protected Validaciones validar;
+    protected BaseDatosDependencia depBase;
     protected RedDeTransmision red;
-    protected Scanner scanner = new Scanner (System.in);
-    protected Validaciones validar = new Validaciones ();
     
     public Usuario (String nombre, String userid, Dependencia dependencia, ModuloAutenticacion module, RedDeTransmision red) {
+        validar = new Validaciones ();
+        scanner = new Scanner (System.in);
+        depBase = new BaseDatosDependencia ();
+        this.red = red;
         this.nombre = nombre;
         this.userid = userid;
         this.dependencia = dependencia;
         this.module = module;
-        this.red = red;
     }
     
     public String getUserid() {
@@ -39,55 +43,84 @@ public abstract class Usuario {
     public String getNombre() {
         return nombre;
     }
+
+    public void setModule(ModuloAutenticacion module) {
+        this.module = module;
+    }
+
+    public void setRed(RedDeTransmision red) {
+        this.red = red;
+    }
     
     public void mostrarDatos () {
         System.out.println ("Nombre: " + nombre + "\nUsuario: " + userid);
     }
     
-    public void enviaroficio () {
-        String asunto = "", cuerpo = "";
-        int dest;
-        dest = validar.leerInt("Ingrese el id de la dependencia destino: ");
-        Dependencia temp = module.existeDependencia (dest);
-        if (temp == null) {
-            System.out.println ("La dependencia destino no existe, por favor intente nuevamente. ");
+    public void enviaroficio() {
+        Oficio nuevoOficio = new Oficio();
+
+        nuevoOficio.setUserIdRemitente(this.userid); // 'this.userid' heredado de Usuario
+
+        System.out.println("\n--- REDACTAR NUEVO OFICIO ---");
+        int depDestino = validar.leerInt("Ingrese el ID de la dependencia destino: ");
+        if (!depBase.buscarDependencia(depDestino)) {
+            System.out.println("Error: Dependencia destino inválida.");
             return;
         }
-        try {
-            System.out.print ("Ingrese el asunto del oficio: ");
-            asunto = ModuloSeguridad.encriptar (scanner.nextLine(), module.getLlave(temp));
-            System.out.print ("Ingrese el cuerpo del oficio: ");
-            cuerpo = ModuloSeguridad.encriptar (scanner.nextLine(), module.getLlave(temp));
+        nuevoOficio.setIdDependenciaDestino(depDestino);
+
+        nuevoOficio.setAsunto(validar.texto("Asunto del Oficio: "));
+        nuevoOficio.setCuerpo(validar.texto("Cuerpo del Oficio:\n"));
+
+        // Lógica opcional para simular adjuntar un PDF de OpenPDF por consola
+        int adjuntar = validar.leerInt("¿Desea agregar un documento PDF adjunto? (1. Sí / 2. No): ");
+        if (adjuntar == 1) {
+            String ruta = validar.texto("Ingrese la ruta del archivo: ");
+            Documento doc = new Documento(ruta);
+            doc.encriptar ();
+            nuevoOficio.getAdjuntos().add(doc);
         }
-        catch (Exception e) {System.out.println (e.getMessage());}
-        Oficio o = new Oficio (userid, dest, asunto, cuerpo);
-        int x = validar.constrain (0, 1, "¿Desea adjuntar archivos? (1. Sí, 0. No): ");
-        if (x == 1) {
-            try {o.adjuntarDocumento (module.getLlave(temp));}
-            catch (Exception e) {}
-        }
-        red.enrutar (o);
+        // Transmitir a través de la red encriptada
+        red.enrutarOficio (nuevoOficio);
     }
     
-    public void mostrarBandejaEntrada () {
-        ArrayList <Oficio> oficio = red.recibir (userid, dependencia.getId());
-        for (Oficio of : oficio) {
-            String asunto = "", cuerpo = "";
-            try {
-                asunto = ModuloSeguridad.desencriptar(of.getAsuntoEncriptado(), module.getLlave (dependencia));
-                cuerpo = ModuloSeguridad.desencriptar(of.getCuerpoEncriptado(), module.getLlave (dependencia));
-            }
-            catch (Exception e) {}
-            System.out.println (asunto);
-            System.out.println (cuerpo);
-            System.out.println ();
+    public Map <Integer, String> mostrarBandejaEntrada() {
+        // Recuperamos los IDs de los oficios dirigidos a este usuario o a su dependencia
+        Map <Integer, String> bandeja = red.consultarBandejaEntrada(this.userid, this.dependencia.getId());
+
+        if (bandeja.isEmpty()) {
+            System.out.println("\nNo tienes oficios en tu bandeja de entrada.");
+            return bandeja;
+        }
+
+        System.out.println("\n--- BANDEJA DE ENTRADA ---");
+        bandeja.forEach ((k, v) ->  {
+            System.out.print ("Oficio ID: " + k + " Asunto: " + v);
+            if (!red.isOficioLeido(k, this.userid)) System.out.println(" [Pendiente de revisión]");
+            else 
+                System.out.println("");
+        });
+        return bandeja;
+    }
+    
+    public void revisarOficio () {
+        Map <Integer, String> bandeja = mostrarBandejaEntrada();
+        int seleccion = validar.leerInt("\nIngrese el ID del oficio que desea abrir (0 para salir): ");
+        if (seleccion == 0) return;
+
+        if (bandeja.containsKey(seleccion)) {
+            String cuerpo = red.buscarCuerpo (seleccion, dependencia.getId ());
+            System.out.println ("Cuerpo:\n" + cuerpo);
+            red.registrarLecturaOficio(seleccion, this.userid);
+        } else {
+            System.out.println("No tienes acceso a ese oficio o no existe.");
         }
     }
     
     public void mostrarMenu () {
         int x = -1;
         while (x != 0) {
-            x = validar.leerInt ("1. Enviar Oficio. \n2. Revisar Bandeja.\n3. Imprimir datos de usuario. \n0. Cerrar sesión.\nSu opción: ");
+            x = validar.leerInt ("1. Enviar Oficio.\n2. Revisar Bandeja de Entrada.\n3. Imprimir datos de usuario.\n4. Revisar Oficio Específico\n0. Cerrar sesión.\nSu opción: ");
             switch (x) {
                 case 1:
                     enviaroficio ();
@@ -98,6 +131,8 @@ public abstract class Usuario {
                 case 3:
                     mostrarDatos ();
                     break;
+                case 4:
+                    
                 case 0:
                     break;
                 default:

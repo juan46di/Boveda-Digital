@@ -4,26 +4,69 @@
  */
 package Modelo;
 
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
-import javax.crypto.SecretKey;
+import java.util.Map;
 
 /**
  *
- * @author carl
+ * @author juand
  */
 public class RedDeTransmision {
-    private ArrayList<Oficio> oficios = new ArrayList<> ();
-    
-    public void enrutar (Oficio oficio) {
-        oficios.add (oficio);
+    private BaseDatosDependencia depBase;
+    private BaseDatosOficio ofBase;
+    private ModuloSeguridad secure;
+
+    public RedDeTransmision() {
+        depBase = new BaseDatosDependencia ();
+        ofBase = new BaseDatosOficio ();
+        secure = new ModuloSeguridad ();
+    }
+
+    public void enrutarOficio (Oficio of) {
+        DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+        String asuntoEncriptado = secure.encriptar (of.getAsunto(), depBase.buscarLlave(of.getIdDependenciaDestino()));
+        String cuerpoEncriptado = secure.encriptar (of.getCuerpo(), depBase.buscarLlave(of.getIdDependenciaDestino()));
+        List <String> nombreArchivo = new ArrayList<>();
+        List <String> rutaArchivo = new ArrayList<>();
+        
+        for (Documento doc : of.getAdjuntos()) {
+            nombreArchivo.add (doc.getNombreArchivo ());
+            rutaArchivo.add (doc.getRutaPdf());
+        }
+        
+        ofBase.transmitirOficio (of.getUserIdRemitente(), of.getIdDependenciaDestino(), asuntoEncriptado, cuerpoEncriptado, of.getFechaEnvio().format (FORMATTER), of.getUserDest(), nombreArchivo, rutaArchivo);
+    }
+
+    public Map <Integer, String> consultarBandejaEntrada(String userid, int id) {
+        List <String> bandejaEncriptada = ofBase.consultarBandejaEntrada(userid, id);
+        Map <Integer, String> bandejaFormateada = new HashMap<>();
+        for (String msg : bandejaEncriptada) {
+            String temp [] = msg.split ("\t - \t");
+            int idOficio = Integer.parseInt(temp [0]);
+            String asunto = secure.desencriptar (temp [1], depBase.buscarLlave(id));
+            bandejaFormateada.put(idOficio, asunto);
+        }
+        return bandejaFormateada;
+    }
+
+    public String buscarCuerpo(int idOficio, int idDependencia) {
+        String cuerpoEncriptado = ofBase.buscarCuerpo(idOficio);
+        return secure.desencriptar (cuerpoEncriptado, depBase.buscarLlave (idDependencia));
+    }
+
+    public void registrarLecturaOficio(int seleccion, String userid) {
+        ofBase.registrarLecturaOficio (seleccion, userid);
     }
     
-    public ArrayList <Oficio> recibir (String userid, int depid) {
-        ArrayList <Oficio> temp = new ArrayList<> ();
-        for (Oficio of : oficios) {
-            if (of.getIdReceptor() == depid && of.getIdRemitente() != userid && (of.getUsuariosReceptores() == null || of.getUsuariosReceptores().contains (userid))) temp.add (of);
-        }
-        return temp;
+    public boolean isOficioLeido (int idOficio, String userId) {
+        if (ofBase.buscarFechaLectura (idOficio, userId) != null) return true;
+        return false;
+    };
+
+    void agregarFirma(int idOficio, String userid) {
+        
     }
 }

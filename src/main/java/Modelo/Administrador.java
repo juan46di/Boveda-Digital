@@ -32,6 +32,11 @@ public class Administrador extends Usuario{
         String nombre = validar.texto("Ingrese el nombre del usuario: ");
         String userid = validar.texto("Ingrese el usuario: ");
         Dependencia dependencia = module.existeDependencia (validar.leerInt ("Ingrese el id de la dependencia destino: "));
+        if (dependencia == null) {
+            System.out.println("Error: La dependencia especificada no existe. Intente de nuevo.");
+            registrarUsuario ();
+            return;
+        }
         String clave = validar.texto("Ingrese la contraseña del usuario: ");
         int x = validar.constrain (1, 3, "¿De qué tipo es el usuario?:\n1. Usuario Operativo\n2. Usuario Firmante\n3. Administrador\nSu opción: ");
         registrarUsuario (nombre, userid, dependencia, clave, x);
