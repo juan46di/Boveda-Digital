@@ -4,6 +4,7 @@
  */
 package Modelo;
 
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -67,6 +68,15 @@ public class RedDeTransmision {
     };
 
     void agregarFirma(int idOficio, String userid) {
-        
+        String fecha = LocalDateTime.now().format (DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        ofBase.insertarFirma(idOficio, userid, secure.generarhash(idOficio + userid + fecha), fecha);
+    }
+
+    List <String> obtenerFirmas(int seleccion) { //Retorna lista con usuarios firmantes
+        List<List<Object>> lista = ofBase.obtenerFirmasPorOficio (seleccion);
+        List<String> temp = new ArrayList<>();
+        for (List<Object> firma : lista)
+            temp.add ((String) firma.get(2));
+        return temp;
     }
 }

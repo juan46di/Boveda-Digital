@@ -4,6 +4,7 @@
  */
 package Modelo;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Scanner;
 
@@ -105,12 +106,15 @@ public abstract class Usuario {
     
     public void revisarOficio () {
         Map <Integer, String> bandeja = mostrarBandejaEntrada();
+        if (bandeja.isEmpty ()) return;
         int seleccion = validar.leerInt("\nIngrese el ID del oficio que desea abrir (0 para salir): ");
         if (seleccion == 0) return;
 
         if (bandeja.containsKey(seleccion)) {
             String cuerpo = red.buscarCuerpo (seleccion, dependencia.getId ());
             System.out.println ("Cuerpo:\n" + cuerpo);
+            List <String> firmas = red.obtenerFirmas (seleccion);
+            for (String firm : firmas) System.out.println ("Oficio firmado por: " + firm);
             red.registrarLecturaOficio(seleccion, this.userid);
         } else {
             System.out.println("No tienes acceso a ese oficio o no existe.");
@@ -132,7 +136,8 @@ public abstract class Usuario {
                     mostrarDatos ();
                     break;
                 case 4:
-                    
+                    revisarOficio ();
+                    break;
                 case 0:
                     break;
                 default:

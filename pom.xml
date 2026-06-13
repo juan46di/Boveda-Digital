@@ -36,4 +36,5 @@
         <maven.compiler.release>26</maven.compiler.release>
         <exec.mainClass>Modelo.Boveda_Digital</exec.mainClass>
     </properties>
+    <name>Boveda_Digital</name>
 </project>

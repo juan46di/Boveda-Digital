@@ -20,12 +20,6 @@ import java.util.List;
  */
 public class BaseDatosOficio extends BaseDatos {
     public void transmitirOficio(String userIdremitente, int idDependenciaDestino, String asunto, String cuerpo, String FechaEnvio, List <String> userDest, List <String> nombreArchivo, List <String> rutaArchivo) {
-        /*
-        String sqlOficio = "INSERT INTO oficio (user_id_remitente, id_dependencia_destino, asunto, cuerpo, fecha_envio) VALUES (?, ?, ?, ?, ?)";
-        String sqlDestinatario = "INSERT INTO oficio_destinatario (oficio_id, user_id_destino, fecha_lectura) VALUES (?, ?, ?)";
-        String sqlAdjunto = "INSERT INTO adjunto (oficio_id, nombre_archivo, contenido_pdf) VALUES (?, ?, ?)";
-        */
-        
         try (Connection conn = conectar()) {
             int idOficioGenerado = insertarFila(List.of (userIdremitente, idDependenciaDestino, asunto, cuerpo, FechaEnvio), List.of ("user_id_remitente", "id_dependencia_destino", "asunto", "cuerpo", "fecha_envio"), "oficio", conn, true);
             if (!userDest.isEmpty ()) for (String user : userDest) 
@@ -111,4 +105,37 @@ public class BaseDatosOficio extends BaseDatos {
     public String buscarFieldStringOficio (int idOficio, String field) {return buscarFieldString(idOficio, "id", field, "oficio");}
     
     public String buscarCuerpo (int idOficio) {return buscarFieldStringOficio(idOficio, "cuerpo");}
+    
+    public void insertarFirma (int oficioId, String user_id, String hash, String fecha) {insertarFila(List.of (oficioId, user_id, hash, fecha), List.of ("oficio_id", "user_id_firmante", "hash_firma", "fecha_firma"), "firmas_oficios");}
+    
+    public List<List<Object>> obtenerFirmasPorOficio(int oficioId) {
+        List<List<Object>> listaFirmas = new ArrayList<>();
+        
+        // No requerimos columna 'hash_firma' en la tabla
+        String sql = "SELECT id, oficio_id, user_id_firmante, hash_firma, fecha_firma " +
+                     "FROM firmas_oficios WHERE oficio_id = ?";
+
+        try (Connection conn = conectar(); 
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            
+            pstmt.setInt(1, oficioId);
+            
+            try (ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) {
+                    List<Object> temp = new ArrayList<>();
+                    temp.add (rs.getInt("id"));
+                    temp.add (rs.getInt("oficio_id"));
+                    temp.add (rs.getString("user_id_firmante"));
+                    temp.add (rs.getString("hash_firma"));
+                    temp.add (rs.getString("fecha_firma"));
+
+                    listaFirmas.add(temp);
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("Error al mapear la lista de firmas: " + e.getMessage());
+        }
+        
+        return listaFirmas;
+    }
 }

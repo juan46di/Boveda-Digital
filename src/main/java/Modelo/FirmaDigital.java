@@ -5,6 +5,7 @@
 package Modelo;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 /**
  *
@@ -17,11 +18,11 @@ public class FirmaDigital {
     private String hashFirma; // Hash único que valida que el documento no fue alterado
     private LocalDateTime fechaFirma;
 
-    public FirmaDigital(int oficioId, String userIdFirmante, String hashFirma) {
+    public FirmaDigital(int id, int oficioId, String userIdFirmante, String hashFirma, String fechaFirma) {
         this.oficioId = oficioId;
         this.userIdFirmante = userIdFirmante;
         this.hashFirma = hashFirma;
-        this.fechaFirma = LocalDateTime.now();
+        this.fechaFirma = LocalDateTime.parse (fechaFirma, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
     }
 
     public int getId() {
