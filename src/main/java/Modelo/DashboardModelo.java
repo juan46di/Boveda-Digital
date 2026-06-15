@@ -44,8 +44,16 @@ public class DashboardModelo {
     public RedDeTransmision getRed() {
         return red;
     }
+
+    public List<Oficio> getListaOficios() {
+        return listaOficios;
+    }
+
+    public Usuario getUsuarioActual() {
+        return usuarioActual;
+    }
     
-    public List<Oficio> leerOficios () {
+    public void leerOficios () {
         List <Oficio> oficios = new ArrayList<>();
         List <List<Object>> temp = ofBase.consultarBandejaEntrada (usuarioActual.getUserid (), usuarioActual.getDependenciaId());
         for (List <Object> aux : temp) {
@@ -65,8 +73,14 @@ public class DashboardModelo {
             }
             oficioTemp.setAdjuntos (docsTemp);
             
-            oficios.add (oficioTemp);
+            listaOficios.add (oficioTemp);
         }
-        return oficios;
+    }
+
+    public void registrarLectura(Oficio oficio) {
+        ofBase.registrarLecturaOficio (oficio.getId (), usuarioActual.getUserid ());
+        for (Oficio of : listaOficios) {
+            if (of == oficio) of.setFechaLectura(LocalDateTime.now());
+        }
     }
 }

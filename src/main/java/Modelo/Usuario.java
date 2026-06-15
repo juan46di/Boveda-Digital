@@ -32,6 +32,10 @@ public abstract class Usuario {
         this.dependencia = dependencia;
         this.module = module;
     }
+
+    public Dependencia getDependencia() {
+        return dependencia;
+    }
     
     public String getUserid() {
         return userid;
