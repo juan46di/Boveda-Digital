@@ -13,20 +13,29 @@ import java.util.Map;
  * @author carl
  */
 public class Oficio {
+    private int id;
     private String userIdRemitente;
     private int idDependenciaDestino;
     private String asunto;
     private String cuerpo;
     private LocalDateTime FechaEnvio;
     private ArrayList <String> userDest; //Usuarios destino, si es null significa que son todos los uduarios de la dependencia
-    private Map <String, LocalDateTime> fechaLectura;
+    private LocalDateTime fechaLectura;
     private ArrayList <Documento> Adjuntos;
     
     public Oficio() {
         this.FechaEnvio = LocalDateTime.now();
         this.userDest = new ArrayList<>();
-        this.fechaLectura = new java.util.HashMap<>();
         this.Adjuntos = new ArrayList<>();
+        fechaLectura = null;
+    }
+
+    public int getId() {
+        return id;
+    }
+
+    public void setId(int id) {
+        this.id = id;
     }
 
     public String getUserIdRemitente() {
@@ -77,11 +86,11 @@ public class Oficio {
         this.userDest = userDest;
     }
 
-    public Map<String, LocalDateTime> getFechaLectura() {
+    public LocalDateTime getFechaLectura() {
         return fechaLectura;
     }
 
-    public void setFechaLectura(Map<String, LocalDateTime> fechaLectura) {
+    public void setFechaLectura(LocalDateTime fechaLectura) {
         this.fechaLectura = fechaLectura;
     }
 

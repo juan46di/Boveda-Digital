@@ -48,6 +48,10 @@ public abstract class Usuario {
     public void setModule(ModuloAutenticacion module) {
         this.module = module;
     }
+    
+    public RedDeTransmision getRed() {
+        return red;
+    }
 
     public void setRed(RedDeTransmision red) {
         this.red = red;
@@ -84,7 +88,7 @@ public abstract class Usuario {
         // Transmitir a través de la red encriptada
         red.enrutarOficio (nuevoOficio);
     }
-    
+    /*
     public Map <Integer, String> mostrarBandejaEntrada() {
         // Recuperamos los IDs de los oficios dirigidos a este usuario o a su dependencia
         Map <Integer, String> bandeja = red.consultarBandejaEntrada(this.userid, this.dependencia.getId());
@@ -120,7 +124,7 @@ public abstract class Usuario {
             System.out.println("No tienes acceso a ese oficio o no existe.");
         }
     }
-    
+    */
     public void mostrarMenu () {
         int x = -1;
         while (x != 0) {
@@ -130,13 +134,13 @@ public abstract class Usuario {
                     enviaroficio ();
                     break;
                 case 2:
-                    mostrarBandejaEntrada();
+                    //mostrarBandejaEntrada();
                     break;
                 case 3:
                     mostrarDatos ();
                     break;
                 case 4:
-                    revisarOficio ();
+                    //revisarOficio ();
                     break;
                 case 0:
                     break;

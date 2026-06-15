@@ -38,7 +38,7 @@ public class BaseDatosUsuario extends BaseDatos{
     public String[] buscarSecretos (String userid) {
         try (Connection conn = conectar ();) {
             String hashPassword = buscarFieldString(userid, "userid", "hashPassword", "usuarios", conn);
-            String Secret = buscarFieldString  (userid, "userid", "Secret", "usuarios", conn);
+            String Secret = buscarFieldString (userid, "userid", "Secret", "usuarios", conn);
             String [] retorno = {hashPassword, Secret};
             return retorno;
         }

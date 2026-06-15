@@ -11,7 +11,6 @@ import java.nio.file.Paths;
  * @author carl
  */
 public class Documento {
-    private int id;
     private String nombreArchivo;
     private String rutaPdf;
     
@@ -20,12 +19,9 @@ public class Documento {
         nombreArchivo = Paths.get(ruta).getFileName().toString();
     }
 
-    public int getId() {
-        return id;
-    }
-
-    public void setId(int id) {
-        this.id = id;
+    public Documento(String nombreArchivo, String rutaPdf) {
+        this.nombreArchivo = nombreArchivo;
+        this.rutaPdf = rutaPdf;
     }
 
     public String getNombreArchivo() {

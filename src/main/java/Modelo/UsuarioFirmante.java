@@ -16,7 +16,7 @@ public class UsuarioFirmante extends Usuario{
     public UsuarioFirmante(String nombre, String userid, Dependencia dependencia, ModuloAutenticacion module, RedDeTransmision red) {
         super(nombre, userid, dependencia, module, red);
     }
-    
+    /*
     @Override
     public void revisarOficio () {
         Map <Integer, String> bandeja = mostrarBandejaEntrada();
@@ -47,4 +47,5 @@ public class UsuarioFirmante extends Usuario{
         }
         else System.err.println("Error verificando 2FA, no puede firmar el documento.");
     }
+    */
 }

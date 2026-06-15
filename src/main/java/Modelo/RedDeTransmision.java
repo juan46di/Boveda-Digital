@@ -40,7 +40,7 @@ public class RedDeTransmision {
         
         ofBase.transmitirOficio (of.getUserIdRemitente(), of.getIdDependenciaDestino(), asuntoEncriptado, cuerpoEncriptado, of.getFechaEnvio().format (FORMATTER), of.getUserDest(), nombreArchivo, rutaArchivo);
     }
-
+/*
     public Map <Integer, String> consultarBandejaEntrada(String userid, int id) {
         List <String> bandejaEncriptada = ofBase.consultarBandejaEntrada(userid, id);
         Map <Integer, String> bandejaFormateada = new HashMap<>();
@@ -52,7 +52,7 @@ public class RedDeTransmision {
         }
         return bandejaFormateada;
     }
-
+*/
     public String buscarCuerpo(int idOficio, int idDependencia) {
         String cuerpoEncriptado = ofBase.buscarCuerpo(idOficio);
         return secure.desencriptar (cuerpoEncriptado, depBase.buscarLlave (idDependencia));

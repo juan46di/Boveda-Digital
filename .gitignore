@@ -1,3 +1,4 @@
 .env
 boveda_digital.db
 /target/
+/boveda_digital.sqbpro

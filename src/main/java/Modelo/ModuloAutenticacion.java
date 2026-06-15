@@ -95,18 +95,16 @@ public class ModuloAutenticacion {
     public Usuario verificar (String userid, String password, String code) throws ErrorLogin {
         Usuario temp = existeUsuario (userid);
         String[] tempSecretos = userBase.buscarSecretos(userid);
-        if (temp == null || !tempSecretos[0].equals(secure.generarhash(password))) throw new ErrorLogin ("Combinación de Usuario o clave inválida.");
+        if (temp == null || !secure.generarhash(password).equals (tempSecretos[0])) throw new ErrorLogin ("Combinación de Usuario o clave inválida.");
         if (!verificar2FA (tempSecretos[1], code)) throw new ErrorLogin ("Código 2FA inválido.");
+        System.out.println ("Verificación exitosa");
         return temp;
     }
     
-    public Usuario verificar (String userid, String password) throws ErrorLogin {
-        Usuario temp = existeUsuario (userid);
+    public boolean verificar (String userid, String password) throws ErrorLogin {
         String[] tempSecretos = userBase.buscarSecretos(userid);
-        if (temp == null || !tempSecretos[0].equals(secure.generarhash(password))) throw new ErrorLogin ("Combinación de Usuario o clave inválida.");
-        System.out.print ("Ingrese el código 2FA: ");
-        String code = scanner.nextLine ();
-        if (!verificar2FA (tempSecretos[1], code)) throw new ErrorLogin ("Código 2FA inválido.");
-        return temp;
+        if (tempSecretos == null || !secure.generarhash(password).equals (tempSecretos[0])) throw new ErrorLogin ("Combinación de Usuario o clave inválida.");
+        System.out.println ("Verificación exitosa");
+        return true;
     }
 }

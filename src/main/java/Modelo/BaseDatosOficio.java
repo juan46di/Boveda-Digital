@@ -19,6 +19,7 @@ import java.util.List;
  * @author juand
  */
 public class BaseDatosOficio extends BaseDatos {
+    
     public void transmitirOficio(String userIdremitente, int idDependenciaDestino, String asunto, String cuerpo, String FechaEnvio, List <String> userDest, List <String> nombreArchivo, List <String> rutaArchivo) {
         try (Connection conn = conectar()) {
             int idOficioGenerado = insertarFila(List.of (userIdremitente, idDependenciaDestino, asunto, cuerpo, FechaEnvio), List.of ("user_id_remitente", "id_dependencia_destino", "asunto", "cuerpo", "fecha_envio"), "oficio", conn, true);
@@ -34,22 +35,37 @@ public class BaseDatosOficio extends BaseDatos {
         }
     }
     
-    public List<String> consultarBandejaEntrada(String userId, int idDependenciaUsuario) {
-        List<String> oficiosId = new ArrayList<>();
-        String sql = "SELECT DISTINCT o.id, o.asunto, o.user_id_remitente FROM oficio o " +
-                     "LEFT JOIN oficio_destinatario od ON o.id = od.oficio_id " +
-                     "WHERE (o.id_dependencia_destino = ? AND od.user_id_destino IS NULL) " + 
-                     "OR (od.user_id_destino = ?)";
+    public List<List<Object>> consultarBandejaEntrada(String userId, int idDependenciaUsuario) {
+        List<List<Object>> oficiosId = new ArrayList<>();
+        String sql = "SELECT DISTINCT o.id, o.asunto, o.cuerpo, o.fecha_envio, o.user_id_remitente, od.fecha_lectura " +
+                 "FROM oficio o " +
+                 "LEFT JOIN oficio_destinatario od ON o.id = od.oficio_id AND od.user_id_destino = ? " +
+                 "WHERE (o.id_dependencia_destino = ? AND NOT EXISTS (" +
+                 "    SELECT 1 FROM oficio_destinatario sub WHERE sub.oficio_id = o.id AND sub.user_id_destino IS NOT NULL" +
+                 ")) " +
+                 "OR (od.user_id_destino = ?)";
+        String sql2 = "SELECT nombre_archivo, ruta FROM adjunto WHERE (oficio_id = ?)";
 
         try (Connection conn = conectar();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
             
-            pstmt.setInt(1, idDependenciaUsuario);
-            pstmt.setString(2, userId);
+            pstmt.setString(1, userId);
+            pstmt.setInt(2, idDependenciaUsuario);
+            pstmt.setString(3, userId);
             
             try (ResultSet rs = pstmt.executeQuery()) {
                 while (rs.next()) {
-                    if (!rs.getString ("user_id_remitente").equals (userId)) oficiosId.add(String.valueOf (rs.getInt("id")) + "\t - \t" +rs.getString ("asunto"));
+                    List<List<String>> adjuntos = new ArrayList<>();
+                    try (PreparedStatement pstmt2 = conn.prepareStatement(sql2)) {
+                        pstmt2.setInt (1, rs.getInt ("id"));
+                        try (ResultSet rs2 = pstmt2.executeQuery()) {
+                            while (rs2.next ()) {
+                                adjuntos.add (List.of (rs2.getString("nombre_archivo"), rs2.getString("ruta")));
+                            }
+                        }
+                    }
+                    if (!rs.getString ("user_id_remitente").equals (userId))
+                        oficiosId.add(Arrays.asList (rs.getInt ("id"), rs.getString ("user_id_remitente"), rs.getString ("asunto"), rs.getString ("cuerpo"), rs.getString ("fecha_envio"), rs.getString ("fecha_lectura"), adjuntos));
                 }
             }
         } catch (SQLException e) {

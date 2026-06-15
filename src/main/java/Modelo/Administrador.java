@@ -65,7 +65,7 @@ public class Administrador extends Usuario{
                     enviaroficio ();
                     break;
                 case 2:
-                    mostrarBandejaEntrada();
+                    //mostrarBandejaEntrada();
                     break;
                 case 3:
                     mostrarDatos ();

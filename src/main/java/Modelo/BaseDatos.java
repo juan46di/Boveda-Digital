@@ -236,7 +236,6 @@ public abstract class BaseDatos {
             // Asignación de valores (los índices comienzan en 1)
             for (int i = 0; i < datos.size(); i ++) {
                 pstmt.setObject(i + 1, datos.get(i));
-                
             }
 
             pstmt.executeUpdate();
