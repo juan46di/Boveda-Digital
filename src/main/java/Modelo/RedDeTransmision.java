@@ -7,9 +7,7 @@ package Modelo;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  *
@@ -38,7 +36,17 @@ public class RedDeTransmision {
             rutaArchivo.add (doc.getRutaPdf());
         }
         
-        ofBase.transmitirOficio (of.getUserIdRemitente(), of.getIdDependenciaDestino(), asuntoEncriptado, cuerpoEncriptado, of.getFechaEnvio().format (FORMATTER), of.getUserDest(), nombreArchivo, rutaArchivo);
+        for (int i = 0; i < rutaArchivo.size (); i ++) {
+            byte [] llave = depBase.buscarLlave(of.getIdDependenciaDestino());
+            rutaArchivo.set (i, secure.cifrarArchivoAES256(nombreArchivo.get (i), rutaArchivo.get (i), llave));
+            nombreArchivo.set (i, secure.encriptar (nombreArchivo.get (i), llave));
+        }
+        List <String> usuarios = new ArrayList<>();
+        for (List <String> lista : of.getDestinatarios()) {
+            usuarios.add (lista.get (0));
+        }
+        
+        ofBase.transmitirOficio (of.getUserIdRemitente(), of.getIdDependenciaDestino(), asuntoEncriptado, cuerpoEncriptado, of.getFechaEnvio().format (FORMATTER), usuarios, nombreArchivo, rutaArchivo);
     }
 /*
     public Map <Integer, String> consultarBandejaEntrada(String userid, int id) {
@@ -69,7 +77,7 @@ public class RedDeTransmision {
 
     void agregarFirma(int idOficio, String userid) {
         String fecha = LocalDateTime.now().format (DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
-        ofBase.insertarFirma(idOficio, userid, secure.generarhash(idOficio + userid + fecha), fecha);
+        ofBase.insertarFirma(idOficio, userid, secure.generarHash(idOficio + userid + fecha), fecha);
     }
 
     List <String> obtenerFirmas(int seleccion) { //Retorna lista con usuarios firmantes

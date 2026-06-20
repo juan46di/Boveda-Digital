@@ -49,7 +49,7 @@ public class LoginControlador {
                         vista2FA.dispose ();
                         vista.mostrarExito ("Iniciaste sesión exitosamente como " + modelo.getUsuarioActual().getUserid ());
                         vista.dispose ();
-                        DashboardVista vistaDashboard = new DashboardVista ();
+                        DashboardVista vistaDashboard = new DashboardVista (modelo.getUsuarioActual().getNombre (), modelo.getUsuarioActual().getDependencia().getDireccion());
                         DashboardModelo modeloDashboard = new DashboardModelo (modelo.getUsuarioActual(), modelo.getSecure(), modelo.getModule(), modelo.getRed());
                         new DashboardControlador (vistaDashboard, modeloDashboard);
                     });

@@ -23,8 +23,9 @@ public class BaseDatosOficio extends BaseDatos {
     public void transmitirOficio(String userIdremitente, int idDependenciaDestino, String asunto, String cuerpo, String FechaEnvio, List <String> userDest, List <String> nombreArchivo, List <String> rutaArchivo) {
         try (Connection conn = conectar()) {
             int idOficioGenerado = insertarFila(List.of (userIdremitente, idDependenciaDestino, asunto, cuerpo, FechaEnvio), List.of ("user_id_remitente", "id_dependencia_destino", "asunto", "cuerpo", "fecha_envio"), "oficio", conn, true);
-            if (!userDest.isEmpty ()) for (String user : userDest) 
-                insertarFila (Arrays.asList (idOficioGenerado, user, null), List.of ("oficio_id", "user_id_destino", "fecha_lectura"), "oficio_destinatario", conn);
+            if (!userDest.isEmpty ())
+                for (String user : userDest) 
+                    insertarFila (Arrays.asList (idOficioGenerado, user, null), List.of ("oficio_id", "user_id_destino", "fecha_lectura"), "oficio_destinatario", conn);
             else 
                 insertarFila (Arrays.asList (idOficioGenerado, null, null), List.of ("oficio_id", "user_id_destino", "fecha_lectura"), "oficio_destinatario", conn);
             for (int i = 0; i < nombreArchivo.size (); i ++) 
@@ -70,6 +71,73 @@ public class BaseDatosOficio extends BaseDatos {
             }
         } catch (SQLException e) {
             System.err.println("Error al consultar la bandeja de entrada: " + e.getMessage());
+        }
+        return oficiosId;
+    }
+    
+    public List<List<Object>> consultarOficiosEnviados(String userIdRemitente) {
+        List<List<Object>> oficiosId = new ArrayList<>();
+
+        // Consulta principal: Filtra estrictamente por el remitente
+        String sqlOficios = "SELECT id, asunto, cuerpo, fecha_envio, id_dependencia_destino " +
+                            "FROM oficio " +
+                            "WHERE user_id_remitente = ?";
+
+        // Consulta para obtener TODOS los destinatarios de un oficio específico
+        String sqlDestinatarios = "SELECT user_id_destino, fecha_lectura FROM oficio_destinatario WHERE oficio_id = ?";
+
+        // Consulta para obtener los adjuntos
+        String sqlAdjuntos = "SELECT nombre_archivo, ruta FROM adjunto WHERE oficio_id = ?";
+
+        try (Connection conn = conectar();
+             PreparedStatement pstmtOficio = conn.prepareStatement(sqlOficios)) {
+
+            pstmtOficio.setString(1, userIdRemitente);
+
+            try (ResultSet rsOficio = pstmtOficio.executeQuery()) {
+                while (rsOficio.next()) {
+                    int oficioId = rsOficio.getInt("id");
+
+                    // 1. Obtener múltiples destinatarios (Maneja N filas o ninguna/NULL)
+                    List<List<String>> destinatarios = new ArrayList<>();
+                    try (PreparedStatement pstmtDest = conn.prepareStatement(sqlDestinatarios)) {
+                        pstmtDest.setInt(1, oficioId);
+                        try (ResultSet rsDest = pstmtDest.executeQuery()) {
+                            while (rsDest.next()) {
+                                String destino = rsDest.getString("user_id_destino");
+                                String lectura = rsDest.getString("fecha_lectura");
+                                if (destino != null)
+                                    destinatarios.add(Arrays.asList(destino, lectura));
+                            }
+                        }
+                    }
+
+                    // 2. Obtener los adjuntos
+                    List<List<String>> adjuntos = new ArrayList<>();
+                    try (PreparedStatement pstmtAdj = conn.prepareStatement(sqlAdjuntos)) {
+                        pstmtAdj.setInt(1, oficioId);
+                        try (ResultSet rsAdj = pstmtAdj.executeQuery()) {
+                            while (rsAdj.next()) {
+                                adjuntos.add(Arrays.asList(rsAdj.getString("nombre_archivo"), rsAdj.getString("ruta")));
+                            }
+                        }
+                    }
+
+                    // 3. Armar la estructura final de la fila
+                    // Agregamos la lista de destinatarios y la lista de adjuntos al final
+                    oficiosId.add(Arrays.asList(
+                        oficioId,
+                        rsOficio.getInt ("id_dependencia_destino"),
+                        rsOficio.getString("asunto"),
+                        rsOficio.getString("cuerpo"),
+                        rsOficio.getString("fecha_envio"),
+                        destinatarios, // <-- Lista con todas las filas de destinatarios
+                        adjuntos
+                    ));
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("Error al consultar los oficios enviados: " + e.getMessage());
         }
         return oficiosId;
     }

@@ -5,10 +5,12 @@
 package Boveda_Digital;
 
 import Controlador.LoginControlador;
+import Modelo.DashboardModelo;
 import Modelo.LoginModelo;
 import Modelo.ModuloAutenticacion;
 import Modelo.ModuloSeguridad;
 import Modelo.RedDeTransmision;
+import Vista.DashboardVista;
 import Vista.LoginVista;
 import com.formdev.flatlaf.FlatDarkLaf;
 import com.formdev.flatlaf.fonts.roboto.FlatRobotoFont;

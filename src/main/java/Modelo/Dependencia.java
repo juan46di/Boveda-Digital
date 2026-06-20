@@ -17,7 +17,7 @@ public class Dependencia {
         this.id = id;
     }
 
-    public String getNombre() {
+    public String getDireccion() {
         return nombre;
     }
 

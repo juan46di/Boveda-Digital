@@ -16,9 +16,6 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.function.Supplier;
 
 public class DashboardVista extends JFrame {
 
@@ -27,8 +24,11 @@ public class DashboardVista extends JFrame {
     private JPanel panelCards;
     private JPanel panelRecibidos;
     private JPanel panelEnviados;
-    private JTable tablaOficios;
-    private DefaultTableModel tableModel;
+    private PanelNuevoOficio panelNuevoOficio;
+    private JTable tablaOficiosRecibidos;
+    private JTable tablaOficiosEnviados;
+    private DefaultTableModel modelEnviados;
+    private DefaultTableModel modelRecibidos;
     private JLabel lblNombreUsuario;
     private JLabel lblDependencia;
     private JLabel lblTotalRecibidos;
@@ -48,7 +48,6 @@ public class DashboardVista extends JFrame {
     private JPanel panelAccionesUsuario;
 
     // Mapa de acciones disponibles por tipo de usuario
-    private Map<String, Supplier<List<JComponent>>> accionesPorTipoUsuario;
     private int totalPaginas = 1;
     private int itemsPorPagina = 10;
     private int totalItems = 0;
@@ -57,14 +56,29 @@ public class DashboardVista extends JFrame {
     private boolean hoverNuevo = false;
     private boolean pressedNuevo = false;
 
-    public DashboardVista() {
-        initComponents();
+    public DashboardVista (String nombre, String dep) {
+        initComponents(nombre, dep);
+    }
+
+    public PanelNuevoOficio getPanelNuevoOficio() {
+        return panelNuevoOficio;
+    }
+    
+    public void mostrarWarn (String nombre, String msg) {
+        JOptionPane.showMessageDialog(this, msg, nombre, JOptionPane.WARNING_MESSAGE);
+    }
+    
+    public void mostrarError (String nombre, String msg) {
+        JOptionPane.showMessageDialog(this, msg, nombre, JOptionPane.ERROR_MESSAGE);
+    }
+    
+    public void mostrarExito (String nombre, String msg) {
+        JOptionPane.showMessageDialog(this, msg, nombre, JOptionPane.INFORMATION_MESSAGE);
     }
 
     // ========== INICIALIZACIÓN ==========
 
-    private void initComponents() {
-        initAccionesPorTipoUsuario();
+    private void initComponents (String nombre, String dep) {
         setTitle("Bóveda Digital - Panel de Control");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(1280, 800);
@@ -75,7 +89,7 @@ public class DashboardVista extends JFrame {
         panelMain.setBackground(new Color(15, 23, 42));
 
         // Sidebar
-        JPanel sidebar = createSidebar();
+        JPanel sidebar = createSidebar(nombre, dep);
         panelMain.add(sidebar, BorderLayout.WEST);
 
         // Content
@@ -87,7 +101,7 @@ public class DashboardVista extends JFrame {
 
     // ========== SIDEBAR ==========
 
-    private JPanel createSidebar() {
+    private JPanel createSidebar(String nombre, String dep) {
         JPanel sidebar = new JPanel();
         sidebar.setLayout(new BoxLayout(sidebar, BoxLayout.Y_AXIS));
         sidebar.setOpaque(true);
@@ -136,12 +150,12 @@ public class DashboardVista extends JFrame {
         panelUsuario.setMaximumSize(new Dimension(Integer.MAX_VALUE, 70));
         panelUsuario.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        lblNombreUsuario = new JLabel("Usuario");
+        lblNombreUsuario = new JLabel(nombre);
         lblNombreUsuario.setFont(new Font(FlatRobotoFont.FAMILY, Font.BOLD, 13));
         lblNombreUsuario.setForeground(new Color(248, 250, 252));
         lblNombreUsuario.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        lblDependencia = new JLabel("Dependencia");
+        lblDependencia = new JLabel(dep);
         lblDependencia.setFont(new Font(FlatRobotoFont.FAMILY, Font.PLAIN, 11));
         lblDependencia.setForeground(new Color(148, 163, 184));
         lblDependencia.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -202,10 +216,12 @@ public class DashboardVista extends JFrame {
         // Crear paneles para cada sección
         panelRecibidos = createPanelRecibidos();
         panelEnviados = createPanelEnviados();
+        panelNuevoOficio = new PanelNuevoOficio ();
 
         // Agregar paneles al CardLayout con identificadores
         panelCards.add(panelRecibidos, "RECIBIDOS");
         panelCards.add(panelEnviados, "ENVIADOS");
+        panelCards.add(panelNuevoOficio, "NUEVO_OFICIO");
 
         content.add(panelCards, BorderLayout.CENTER);
 
@@ -213,7 +229,7 @@ public class DashboardVista extends JFrame {
     }
 
     // ========== PANEL RECIBIDOS (Bandeja de Entrada) ==========
-
+    
     private JPanel createPanelRecibidos() {
         JPanel content = new JPanel(new MigLayout("fill, insets 24", "[fill]", "[]16[]20[]14[fill]14[]"));
         content.setOpaque(true);
@@ -287,32 +303,32 @@ public class DashboardVista extends JFrame {
 
         // TABLA
         String[] columnas = {"N°", "REMITENTE", "ASUNTO", "FECHA RECEPCIÓN", "ESTADO"};
-        tableModel = new DefaultTableModel(columnas, 0) {
+        modelRecibidos = new DefaultTableModel(columnas, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
             }
         };
 
-        tablaOficios = new JTable(tableModel);
-        tablaOficios.setFont(new Font(FlatRobotoFont.FAMILY, Font.PLAIN, 12));
-        tablaOficios.setRowHeight(48);
-        tablaOficios.setShowGrid(false);
-        tablaOficios.setIntercellSpacing(new Dimension(0, 0));
-        tablaOficios.setSelectionBackground(new Color(30, 41, 59));
-        tablaOficios.setSelectionForeground(new Color(248, 250, 252));
-        tablaOficios.setBackground(new Color(15, 23, 42));
-        tablaOficios.setForeground(new Color(203, 213, 225));
-        tablaOficios.setFillsViewportHeight(true);
+        tablaOficiosRecibidos = new JTable(modelRecibidos);
+        tablaOficiosRecibidos.setFont(new Font(FlatRobotoFont.FAMILY, Font.PLAIN, 12));
+        tablaOficiosRecibidos.setRowHeight(48);
+        tablaOficiosRecibidos.setShowGrid(false);
+        tablaOficiosRecibidos.setIntercellSpacing(new Dimension(0, 0));
+        tablaOficiosRecibidos.setSelectionBackground(new Color(30, 41, 59));
+        tablaOficiosRecibidos.setSelectionForeground(new Color(248, 250, 252));
+        tablaOficiosRecibidos.setBackground(new Color(15, 23, 42));
+        tablaOficiosRecibidos.setForeground(new Color(203, 213, 225));
+        tablaOficiosRecibidos.setFillsViewportHeight(true);
 
-        JTableHeader header = tablaOficios.getTableHeader();
+        JTableHeader header = tablaOficiosRecibidos.getTableHeader();
         header.setFont(new Font(FlatRobotoFont.FAMILY, Font.BOLD, 11));
         header.setForeground(new Color(148, 163, 184));
         header.setBackground(new Color(15, 23, 42));
         header.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(51, 65, 85)));
         header.setPreferredSize(new Dimension(0, 42));
 
-        tablaOficios.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
+        tablaOficiosRecibidos.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
             @Override
             public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
                 JLabel lbl = (JLabel) super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
@@ -343,7 +359,7 @@ public class DashboardVista extends JFrame {
             }
         });
 
-        JScrollPane scrollPane = new JScrollPane(tablaOficios);
+        JScrollPane scrollPane = new JScrollPane(tablaOficiosRecibidos);
         scrollPane.setBorder(BorderFactory.createEmptyBorder());
         scrollPane.getViewport().setBackground(new Color(15, 23, 42));
         scrollPane.setOpaque(false);
@@ -400,30 +416,30 @@ public class DashboardVista extends JFrame {
         panelTitulo.add(lblSub);
 
         // Tabla de enviados
-        String[] columnas = {"N°", "DESTINATARIO", "ASUNTO", "FECHA ENVÍO", "ESTADO"};
-        DefaultTableModel modelEnviados = new DefaultTableModel(columnas, 0) {
+        String[] columnas = {"N°", "DESTINATARIO", "ASUNTO", "FECHA ENVÍO"};
+        modelEnviados = new DefaultTableModel(columnas, 0) {
             @Override public boolean isCellEditable(int row, int column) { return false; }
         };
 
-        JTable tablaEnviados = new JTable(modelEnviados);
-        tablaEnviados.setFont(new Font(FlatRobotoFont.FAMILY, Font.PLAIN, 12));
-        tablaEnviados.setRowHeight(48);
-        tablaEnviados.setShowGrid(false);
-        tablaEnviados.setIntercellSpacing(new Dimension(0, 0));
-        tablaEnviados.setSelectionBackground(new Color(30, 41, 59));
-        tablaEnviados.setSelectionForeground(new Color(248, 250, 252));
-        tablaEnviados.setBackground(new Color(15, 23, 42));
-        tablaEnviados.setForeground(new Color(203, 213, 225));
-        tablaEnviados.setFillsViewportHeight(true);
+        tablaOficiosEnviados = new JTable(modelEnviados);
+        tablaOficiosEnviados.setFont(new Font(FlatRobotoFont.FAMILY, Font.PLAIN, 12));
+        tablaOficiosEnviados.setRowHeight(48);
+        tablaOficiosEnviados.setShowGrid(false);
+        tablaOficiosEnviados.setIntercellSpacing(new Dimension(0, 0));
+        tablaOficiosEnviados.setSelectionBackground(new Color(30, 41, 59));
+        tablaOficiosEnviados.setSelectionForeground(new Color(248, 250, 252));
+        tablaOficiosEnviados.setBackground(new Color(15, 23, 42));
+        tablaOficiosEnviados.setForeground(new Color(203, 213, 225));
+        tablaOficiosEnviados.setFillsViewportHeight(true);
 
-        JTableHeader headerEnviados = tablaEnviados.getTableHeader();
+        JTableHeader headerEnviados = tablaOficiosEnviados.getTableHeader();
         headerEnviados.setFont(new Font(FlatRobotoFont.FAMILY, Font.BOLD, 11));
         headerEnviados.setForeground(new Color(148, 163, 184));
         headerEnviados.setBackground(new Color(15, 23, 42));
         headerEnviados.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(51, 65, 85)));
         headerEnviados.setPreferredSize(new Dimension(0, 42));
 
-        tablaEnviados.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
+        tablaOficiosEnviados.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
             @Override
             public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
                 JLabel lbl = (JLabel) super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
@@ -454,7 +470,7 @@ public class DashboardVista extends JFrame {
             }
         });
 
-        JScrollPane scroll = new JScrollPane(tablaEnviados);
+        JScrollPane scroll = new JScrollPane(tablaOficiosEnviados);
         scroll.setBorder(BorderFactory.createEmptyBorder());
         scroll.getViewport().setBackground(new Color(15, 23, 42));
         scroll.setOpaque(false);
@@ -463,77 +479,6 @@ public class DashboardVista extends JFrame {
         content.add(scroll, "grow");
 
         return content;
-    }
-    
-    // ========== ACCIONES POR NIVEL DE USUARIO ==========
-
-    private void initAccionesPorTipoUsuario() {
-        accionesPorTipoUsuario = new HashMap<>();
-
-        // UsuarioBase - solo acciones básicas (heredadas por todos)
-        accionesPorTipoUsuario.put("Usuario", () -> {
-            List<JComponent> acciones = new ArrayList<>();
-            acciones.add(createActionButton("👤 Perfil", new Color(148, 163, 184)));
-            return acciones;
-        });
-
-        // Administrador - acceso total
-        accionesPorTipoUsuario.put("Administrador", () -> {
-            List<JComponent> acciones = new ArrayList<>();
-            acciones.add(createActionButton("👥 Usuarios", new Color(168, 85, 247)));
-            acciones.add(createActionButton("📊 Reportes", new Color(34, 197, 94)));
-            acciones.add(createActionButton("⚡ Auditoría", new Color(251, 146, 60)));
-            acciones.add(createActionButton("🔒 Seguridad", new Color(239, 68, 68)));
-            acciones.add(createActionButton("⚙️ Sistema", new Color(59, 130, 246)));
-            return acciones;
-        });
-
-        // Supervisor - puede revisar y reportar
-        accionesPorTipoUsuario.put("Supervisor", () -> {
-            List<JComponent> acciones = new ArrayList<>();
-            acciones.add(createActionButton("📊 Reportes", new Color(34, 197, 94)));
-            acciones.add(createActionButton("👁️ Revisar", new Color(251, 146, 60)));
-            acciones.add(createActionButton("📋 Asignar", new Color(168, 85, 247)));
-            return acciones;
-        });
-
-        // Operador - puede crear y editar oficios
-        accionesPorTipoUsuario.put("Operador", () -> {
-            List<JComponent> acciones = new ArrayList<>();
-            acciones.add(createActionButton("✏️ Editar", new Color(59, 130, 246)));
-            acciones.add(createActionButton("📤 Enviar", new Color(34, 197, 94)));
-            acciones.add(createActionButton("📋 Bandeja", new Color(251, 146, 60)));
-            return acciones;
-        });
-
-        // Archivista - solo acceso a archivo y búsqueda
-        accionesPorTipoUsuario.put("Archivista", () -> {
-            List<JComponent> acciones = new ArrayList<>();
-            acciones.add(createActionButton("🔍 Buscar", new Color(59, 130, 246)));
-            acciones.add(createActionButton("📁 Archivar", new Color(168, 85, 247)));
-            return acciones;
-        });
-
-        // Consultor - solo lectura y reportes
-        accionesPorTipoUsuario.put("Consultor", () -> {
-            List<JComponent> acciones = new ArrayList<>();
-            acciones.add(createActionButton("📊 Reportes", new Color(34, 197, 94)));
-            acciones.add(createActionButton("🔍 Consultar", new Color(59, 130, 246)));
-            return acciones;
-        });
-    }
-
-    private JButton createActionButton(String texto, Color color) {
-        JButton btn = new JButton(texto);
-        btn.setFont(new Font(FlatRobotoFont.FAMILY, Font.PLAIN, 12));
-        btn.setForeground(color);
-        btn.putClientProperty(FlatClientProperties.STYLE,
-            "arc: 12; borderColor: " + String.format("#%02x%02x%02x", color.getRed(), color.getGreen(), color.getBlue()) + 
-            "; background: #1E293B; hoverBackground: #334155");
-        btn.setFocusPainted(false);
-        btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btn.setPreferredSize(new Dimension(0, 34));
-        return btn;
     }
 
     // ========== HELPERS UI ==========
@@ -773,14 +718,17 @@ public class DashboardVista extends JFrame {
                 else if (hoverNuevo) actualColor = colorHover;
                 else actualColor = colorBase;
 
-                // Obtener insets del borde
+                // 🔧 CORRECCIÓN: Usa getInsets() correctamente
                 Insets insets = getInsets();
                 int x = insets.left;
                 int y = insets.top;
                 int w = getWidth() - insets.left - insets.right;
                 int h = getHeight() - insets.top - insets.bottom;
 
-                // Fondo con gradiente
+                // 🔧 CORRECCIÓN: Asegura que w y h no sean negativos
+                if (w < 0) w = 0;
+                if (h < 0) h = 0;
+
                 GradientPaint gp = new GradientPaint(
                     x, y, actualColor,
                     x + w, y + h, pressedNuevo ? new Color(29, 78, 216) : new Color(37, 99, 235)
@@ -788,7 +736,6 @@ public class DashboardVista extends JFrame {
                 g2d.setPaint(gp);
                 g2d.fillRoundRect(x, y, w, h, 24, 24);
 
-                // Brillo superior sutil
                 if (!pressedNuevo) {
                     GradientPaint shine = new GradientPaint(
                         x, y, new Color(255, 255, 255, hoverNuevo ? 40 : 20),
@@ -798,29 +745,51 @@ public class DashboardVista extends JFrame {
                     g2d.fillRoundRect(x, y, w, h / 2, 24, 24);
                 }
 
-                // Dibujar texto centrado perfectamente dentro del área útil
                 g2d.setColor(Color.WHITE);
                 g2d.setFont(getFont());
                 FontMetrics fm = g2d.getFontMetrics();
                 String text = getText();
                 int textWidth = fm.stringWidth(text);
                 int textHeight = fm.getHeight();
+
+                // 🔧 CORRECCIÓN: Centrado preciso en el área interna
                 int textX = x + (w - textWidth) / 2;
                 int textY = y + (h - textHeight) / 2 + fm.getAscent();
-                g2d.drawString(text, textX, textY);
 
+                // 🔧 CORRECCIÓN: Asegura que el texto no se salga
+                textX = Math.max(x, textX);
+
+                g2d.drawString(text, textX, textY);
                 g2d.dispose();
+            }
+
+            // 🔧 CORRECCIÓN CLAVE: Sobrescribe getPreferredSize para incluir el border
+            @Override
+            public Dimension getPreferredSize() {
+                Dimension d = super.getPreferredSize();
+                Insets insets = getInsets();
+                // Añade el padding del border al tamaño calculado por el texto
+                d.width += insets.left + insets.right;
+                d.height += insets.top + insets.bottom;
+                return d;
+            }
+
+            // 🔧 CORRECCIÓN CLAVE: También minimumSize
+            @Override
+            public Dimension getMinimumSize() {
+                return getPreferredSize();
             }
         };
 
-        btn.setFont(new Font(FlatRobotoFont.FAMILY, Font.BOLD, 12));
+        btn.setFont(new Font(FlatRobotoFont.FAMILY, Font.BOLD, 13));
         btn.setForeground(Color.WHITE);
         btn.setFocusPainted(false);
         btn.setBorderPainted(false);
         btn.setContentAreaFilled(false);
         btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        // Borde interno para que el rectángulo redondeado no se corte
-        btn.setBorder(BorderFactory.createEmptyBorder(2, 12, 2, 12));
+
+        // 🔧 Aumenta el padding si quieres más espacio
+        //btn.setBorder(BorderFactory.createEmptyBorder(14, 40, 14, 40)); // Más generoso
 
         btn.addMouseListener(new MouseAdapter() {
             @Override public void mouseEntered(MouseEvent e) { hoverNuevo = true; btn.repaint(); }
@@ -840,16 +809,20 @@ public class DashboardVista extends JFrame {
             "arc: 12; borderColor: #334155; background: #1E293B; hoverBackground: #334155");
         btn.setFocusPainted(false);
         btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btn.setPreferredSize(new Dimension(0, 34));
+
+        // 🔧 CORRECCIÓN: Deja que el botón calcule su tamaño ideal basado en el texto
+        // No fuerces PreferredSize en ancho, solo en alto si quieres
+        btn.setPreferredSize(null); // ← MigLayout calculará el ancho según el texto
+
+        // 🔧 CORRECCIÓN: Elimina o aumenta el mínimo, o déjalo también al layout
+        btn.setMinimumSize(null);   // ← Sin mínimo forzado
+
+        // Alternativa: Si necesitas un alto fijo pero ancho flexible:
+        // btn.setPreferredSize(new Dimension(btn.getPreferredSize().width, 36));
+
         return btn;
     }
 
-    // ========== PAGINACIÓN DINÁMICA ==========
-
-    /**
-     * Actualiza la paginación según el total de items.
-     * @param totalItems cantidad total de oficios
-     */
     public void actualizarPaginacion(int totalItems) {
         this.totalItems = totalItems;
         this.totalPaginas = Math.max(1, (int) Math.ceil((double) totalItems / itemsPorPagina));
@@ -859,10 +832,6 @@ public class DashboardVista extends JFrame {
         actualizarInfoPaginacion();
     }
 
-    /**
-     * Cambia la página actual.
-     * @param pagina número de página (1-based)
-     */
     public void setPaginaActual(int pagina) {
         if (pagina >= 1 && pagina <= totalPaginas) {
             this.paginaActual = pagina;
@@ -1018,28 +987,267 @@ public class DashboardVista extends JFrame {
         return txtBuscar.getText().trim();
     }
 
-    public void cargarTabla(String[][] datos) {
-        tableModel.setRowCount(0);
+    public void cargarTablaRecibidos(String[][] datos) {
+        modelRecibidos.setRowCount(0);
         for (String[] fila : datos) {
-            tableModel.addRow(fila);
+            modelRecibidos.addRow(fila);
         }
         actualizarPaginacion(datos.length);
     }
 
-    public void agregarFilaTabla(int id, String remitente, String asunto, String fecha, String estado) {
-        tableModel.addRow(new Object[]{id, remitente, asunto, fecha, estado});
+    public void agregarFilaTablaRecibidos(String[] datos) {
+        modelRecibidos.addRow (datos);
     }
 
-    public void limpiarTabla() {
-        tableModel.setRowCount(0);
+    public void limpiarTablaRecibidos() {
+        modelRecibidos.setRowCount(0);
     }
 
-    public int getOficioSeleccionado() {
-        int row = tablaOficios.getSelectedRow();
+    public int getOficioSeleccionadoRecibido() {
+        int row = tablaOficiosEnviados.getSelectedRow();
         if (row >= 0) {
-            return Integer.parseInt(tableModel.getValueAt(row, 0).toString());
+            return Integer.parseInt(modelRecibidos.getValueAt(row, 0).toString());
         }
         return -1;
+    }
+    
+    public void cargarTablaEnviados(String[][] datos) {
+        modelEnviados.setRowCount(0);
+        for (String[] fila : datos) {
+            modelEnviados.addRow(fila);
+        }
+        actualizarPaginacion(datos.length);
+    }
+
+    public void agregarFilaTablaEnviados(String[] datos) {
+        modelEnviados.addRow (datos);
+    }
+
+    public void limpiarTablaEnviados() {
+        modelEnviados.setRowCount(0);
+    }
+
+    public int getOficioSeleccionadoEnviado() {
+        int row = tablaOficiosEnviados.getSelectedRow();
+        if (row >= 0) {
+            return Integer.parseInt(modelEnviados.getValueAt(row, 0).toString());
+        }
+        return -1;
+    }
+    
+    public JPanel crearPanelDetalleOficioEnviado(
+        String id,
+        String asunto,
+        String contenido,
+        String dependenciaDestino,
+        List<List<String>> usuariosReceptores,
+        String fechaEnvio,
+        List<String> adjuntos,
+        List<Runnable> adjuntosAccionDescargar,
+        List<Runnable> adjuntosAccionVer) {
+
+        JPanel panel = new JPanel(new MigLayout("fill, insets 32", "[fill]", "[]20[]20[]20[]20[fill, grow]20[]"));
+        panel.setOpaque(true);
+        panel.setBackground(new Color(15, 23, 42));
+
+        // ===== HEADER =====
+        JPanel panelHeader = new JPanel(new MigLayout("insets 0, gap 12", "[fill][]", "[fill]"));
+        panelHeader.setOpaque(false);
+
+        // Título y número de control
+        JPanel panelTitulo = new JPanel(new MigLayout("insets 0", "[fill]", "[]4[]"));
+        panelTitulo.setOpaque(false);
+
+        JLabel lblNumero = new JLabel("Oficio Enviado N° " + id);
+        lblNumero.setFont(new Font(FlatRobotoFont.FAMILY, Font.BOLD, 24));
+        lblNumero.setForeground(new Color(248, 250, 252));
+
+        JLabel lblAsunto = new JLabel(asunto);
+        lblAsunto.setFont(new Font(FlatRobotoFont.FAMILY, Font.PLAIN, 14));
+        lblAsunto.setForeground(new Color(148, 163, 184));
+
+        panelTitulo.add(lblNumero, "wrap");
+        panelTitulo.add(lblAsunto);
+
+        panelHeader.add(panelTitulo, "align left");
+
+        // ===== INFO GRID =====
+        // Fila 1: Dependencia Destino + Fecha de Envío
+        JPanel panelInfo = new JPanel(new MigLayout("insets 0, gap 12", "[grow][grow]", "[fill]"));
+        panelInfo.setOpaque(false);
+
+        panelInfo.add(crearInfoCard("Dependencia Destino", dependenciaDestino, new Color(59, 130, 246)), "grow");
+        panelInfo.add(crearInfoCard("Fecha de Envío", fechaEnvio, new Color(34, 197, 94)), "grow");
+
+        // ===== USUARIOS RECEPTORES CON FECHAS DE LECTURA =====
+        JPanel panelReceptores = new JPanel(new MigLayout("insets 0, gap 12", "[fill]", "[]8[]"));
+        panelReceptores.setOpaque(false);
+
+        // Contar cuántos han leído
+        int leidos = 0;
+        for (List<String> fechaLectura : usuariosReceptores) {
+            if (fechaLectura.get (1) != null && !fechaLectura.get(1).isEmpty()) leidos++;
+        }
+
+        JLabel lblReceptoresTitulo = new JLabel("👥 Usuarios Receptores (" + leidos + "/" + usuariosReceptores.size() + " leídos)");
+        lblReceptoresTitulo.setFont(new Font(FlatRobotoFont.FAMILY, Font.BOLD, 14));
+        lblReceptoresTitulo.setForeground(new Color(248, 250, 252));
+        panelReceptores.add(lblReceptoresTitulo, "wrap");
+
+        if (usuariosReceptores.isEmpty()) {
+            JLabel lblVacio = new JLabel("No hay usuarios receptores registrados");
+            lblVacio.setFont(new Font(FlatRobotoFont.FAMILY, Font.PLAIN, 12));
+            lblVacio.setForeground(new Color(100, 116, 139));
+            panelReceptores.add(lblVacio);
+        } else {
+            JPanel panelListaReceptores = new JPanel(new MigLayout("insets 0, gap 6", "[fill]", "[]6[]"));
+            panelListaReceptores.setOpaque(false);
+
+            for (List<String> lista : usuariosReceptores) {
+                String nombreReceptor = lista.get (0);
+                String fechaLectura = lista.get (1);
+                boolean haLeido = fechaLectura != null && !fechaLectura.isEmpty();
+
+                JPanel itemReceptor = new JPanel(new MigLayout("insets 10 14, gap 10", "[fill][fill]", "[fill]")) {
+                    @Override
+                    protected void paintComponent(Graphics g) {
+                        super.paintComponent(g);
+                        Graphics2D g2d = (Graphics2D) g.create();
+                        g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                        g2d.setColor(new Color(30, 41, 59));
+                        g2d.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 10, 10);
+
+                        // Indicador visual de lectura (línea izquierda verde si leído, naranja si pendiente)
+                        Color indicadorColor = haLeido ? new Color(34, 197, 94) : new Color(251, 146, 60);
+                        g2d.setColor(indicadorColor);
+                        g2d.fillRoundRect(0, 0, 3, getHeight(), 10, 10);
+                        g2d.dispose();
+                    }
+                };
+                itemReceptor.setOpaque(false);
+
+                // Nombre del receptor
+                JLabel lblReceptor = new JLabel("👤 " + nombreReceptor);
+                lblReceptor.setFont(new Font(FlatRobotoFont.FAMILY, Font.BOLD, 12));
+                lblReceptor.setForeground(new Color(248, 250, 252));
+
+                // Fecha de lectura o estado pendiente
+                JLabel lblFechaLectura;
+                if (haLeido) {
+                    lblFechaLectura = new JLabel("✓ Leído el " + fechaLectura);
+                    lblFechaLectura.setForeground(new Color(34, 197, 94));
+                } else {
+                    lblFechaLectura = new JLabel("⏳ Pendiente de lectura");
+                    lblFechaLectura.setForeground(new Color(251, 146, 60));
+                }
+                lblFechaLectura.setFont(new Font(FlatRobotoFont.FAMILY, Font.PLAIN, 11));
+
+                itemReceptor.add(lblReceptor, "align left");
+                itemReceptor.add(lblFechaLectura, "align right");
+                panelListaReceptores.add(itemReceptor, "wrap");
+            }
+            panelReceptores.add(panelListaReceptores);
+        }
+
+        // ===== CONTENIDO / CUERPO =====
+        JLabel lblContenidoTitulo = new JLabel("📝 Contenido del Oficio");
+        lblContenidoTitulo.setFont(new Font(FlatRobotoFont.FAMILY, Font.BOLD, 14));
+        lblContenidoTitulo.setForeground(new Color(248, 250, 252));
+        lblContenidoTitulo.setPreferredSize(new Dimension(0, 20));
+
+        JTextArea txtContenido = new JTextArea(contenido);
+        txtContenido.setFont(new Font(FlatRobotoFont.FAMILY, Font.PLAIN, 13));
+        txtContenido.setForeground(new Color(203, 213, 225));
+        txtContenido.setBackground(new Color(30, 41, 59));
+        txtContenido.setLineWrap(true);
+        txtContenido.setWrapStyleWord(true);
+        txtContenido.setEditable(false);
+        txtContenido.setPreferredSize(new Dimension(0, 120));
+        txtContenido.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+
+        JScrollPane scrollContenido = new JScrollPane(txtContenido);
+        scrollContenido.setBorder(BorderFactory.createEmptyBorder());
+        scrollContenido.getViewport().setBackground(new Color(30, 41, 59));
+        scrollContenido.setOpaque(false);
+
+        // ===== ADJUNTOS =====
+        JPanel panelAdjuntos = new JPanel(new MigLayout("insets 0, gap 4", "[fill]", "[]4[]"));
+        panelAdjuntos.setOpaque(false);
+
+        JLabel lblAdjuntos = new JLabel("📎 Archivos Adjuntos (" + adjuntos.size() + ")");
+        lblAdjuntos.setFont(new Font(FlatRobotoFont.FAMILY, Font.BOLD, 14));
+        lblAdjuntos.setForeground(new Color(248, 250, 252));
+        panelAdjuntos.add(lblAdjuntos, "wrap");
+
+        if (adjuntos.isEmpty()) {
+            JLabel lblVacio = new JLabel("No hay archivos adjuntos");
+            lblVacio.setFont(new Font(FlatRobotoFont.FAMILY, Font.PLAIN, 12));
+            lblVacio.setForeground(new Color(100, 116, 139));
+            panelAdjuntos.add(lblVacio);
+        } else {
+            JPanel panelListaAdjuntos = new JPanel(new MigLayout("insets 0, gap 6", "[fill]", "[]6[]"));
+            panelListaAdjuntos.setOpaque(false);
+            for (int i = 0; i < adjuntos.size(); i++) {
+                panelListaAdjuntos.add(crearAdjuntoItem(adjuntos.get(i), adjuntosAccionDescargar.get(i), adjuntosAccionVer.get(i)), "wrap");
+            }
+            panelAdjuntos.add(panelListaAdjuntos);
+        }
+
+        // ===== ASSEMBLY =====
+        panel.add(panelHeader, "wrap, growx");
+        panel.add(panelInfo, "wrap, growx");
+        panel.add(panelReceptores, "wrap, growx");
+        panel.add(lblContenidoTitulo, "wrap, growx 0, aligny top");
+        panel.add(scrollContenido, "grow, wrap");
+        panel.add(panelAdjuntos, "wrap, growx");
+
+        return panel;
+    }
+
+    public void mostrarDetalleOficioEnviado(
+            String id,
+            String asunto,
+            String contenido,
+            String dependenciaDestino,
+            List<List<String>> usuariosReceptores,
+            String fechaEnvio,
+            List<String> adjuntos,
+            List<Runnable> adjuntosAccionDescargar,
+            List<Runnable> adjuntosAccionVer) {
+
+        JDialog dialog = new JDialog(this, "Detalle del Oficio Enviado", false);
+        dialog.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        dialog.setSize(720, 850);
+        dialog.setLocationRelativeTo(this);
+
+        JPanel panelDetalle = crearPanelDetalleOficioEnviado(
+            id, asunto, contenido, dependenciaDestino, usuariosReceptores,
+            fechaEnvio, adjuntos, adjuntosAccionDescargar, adjuntosAccionVer
+        );
+
+        JScrollPane scroll = new JScrollPane(panelDetalle);
+        scroll.setBorder(BorderFactory.createEmptyBorder());
+        scroll.getViewport().setBackground(new Color(15, 23, 42));
+        scroll.setOpaque(false);
+
+        dialog.add(scroll);
+        dialog.setVisible(true);
+    }
+
+    // ========== GETTER PARA DOBLE CLIC EN TABLA ENVIADOS ==========
+
+    public void setAccionElegirOficioEnviado(Runnable accion) {
+        tablaOficiosEnviados.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                if (e.getClickCount() == 2) {
+                    int row = tablaOficiosEnviados.getSelectedRow();
+                    if (row >= 0) {
+                        accion.run();
+                    }
+                }
+            }
+        });
     }
 
     public int getPaginaActual() {
@@ -1087,8 +1295,38 @@ public class DashboardVista extends JFrame {
 
         return card;
     }
+    
+    private JPanel crearInfoCard(String label, String valor, Color color) {
+        JPanel card = new JPanel(new MigLayout("insets 14, gap 0", "[fill]", "[]6[]")) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                Graphics2D g2d = (Graphics2D) g.create();
+                g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2d.setColor(new Color(30, 41, 59));
+                g2d.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 12, 12);
+                g2d.setColor(color);
+                g2d.fillRoundRect(0, 0, 3, getHeight(), 12, 12);
+                g2d.dispose();
+            }
+        };
+        card.setOpaque(false);
 
-    private JPanel crearAdjuntoItem(String nombre) {
+        JLabel lblLabel = new JLabel(label);
+        lblLabel.setFont(new Font(FlatRobotoFont.FAMILY, Font.PLAIN, 10));
+        lblLabel.setForeground(new Color(100, 116, 139));
+
+        JLabel lblValor = new JLabel(valor);
+        lblValor.setFont(new Font(FlatRobotoFont.FAMILY, Font.BOLD, 13));
+        lblValor.setForeground(new Color(248, 250, 252));
+
+        card.add(lblLabel, "wrap");
+        card.add(lblValor);
+
+        return card;
+    }
+
+    private JPanel crearAdjuntoItem(String nombre, Runnable accionDescargar, Runnable accionVer) {
         JPanel item = new JPanel(new MigLayout("insets 10 14, gap 10", "[fill][]", "[fill]")) {
             @Override
             protected void paintComponent(Graphics g) {
@@ -1106,47 +1344,54 @@ public class DashboardVista extends JFrame {
         JLabel lblNombre = new JLabel("📄 " + nombre);
         lblNombre.setFont(new Font(FlatRobotoFont.FAMILY, Font.PLAIN, 12));
         lblNombre.setForeground(new Color(203, 213, 225));
+        lblNombre.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mouseClicked(java.awt.event.MouseEvent evt) {accionVer.run();}
+        });
 
-        JLabel lblDescargar = new JLabel("⬇ Descargar");
-        lblDescargar.setFont(new Font(FlatRobotoFont.FAMILY, Font.PLAIN, 11));
-        lblDescargar.setForeground(new Color(59, 130, 246));
-        lblDescargar.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        JButton btnDescargar = new JButton("⬇ Descargar");
+        btnDescargar.setFont(new Font(FlatRobotoFont.FAMILY, Font.PLAIN, 11));
+        btnDescargar.setForeground(new Color(59, 130, 246));
+        btnDescargar.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnDescargar.addActionListener (e -> accionDescargar.run ());
 
         item.add(lblNombre, "align left");
-        item.add(lblDescargar, "align right");
+        item.add(btnDescargar, "align right");
 
         return item;
     }
     
     public JPanel crearPanelDetalleOficio(
-            String id,
-            String remitente,
-            String asunto,
-            String fechaRecepcion,
-            String fechaEmision,
-            String estado,
-            String contenido,
-            String dependencia,
-            List<String> adjuntos) {
+        String id,
+        String remitente,
+        String asunto,
+        String fechaRecepcion,
+        String fechaEmision,
+        String estado,
+        String contenido,
+        String dependencia,
+        List<String> adjuntos,
+        List<Runnable> adjuntosAccionDescargar,
+        List<Runnable> adjuntosAccionVer) {
 
-        JPanel panel = new JPanel(new MigLayout("fill, insets 32", "[fill]", "[]24[]16[]16[fill]16[]"));
+        JPanel panel = new JPanel(new MigLayout("fill, insets 32", "[fill]", "[]20[]20[]20[]20[fill, grow]20[]"));
         panel.setOpaque(true);
         panel.setBackground(new Color(15, 23, 42));
 
         // ===== HEADER =====
-        JPanel panelHeader = new JPanel(new MigLayout("insets 0, gap 16", "[fill][]", "[fill]"));
+        JPanel panelHeader = new JPanel(new MigLayout("insets 0, gap 12", "[fill][]", "[fill]"));
         panelHeader.setOpaque(false);
 
         // Título y número de control
-        JPanel panelTitulo = new JPanel(new MigLayout("insets 0", "[fill]", "[]6[]"));
+        JPanel panelTitulo = new JPanel(new MigLayout("insets 0", "[fill]", "[]4[]"));
         panelTitulo.setOpaque(false);
 
         JLabel lblNumero = new JLabel("Oficio N° " + id);
-        lblNumero.setFont(new Font(FlatRobotoFont.FAMILY, Font.BOLD, 28));
+        lblNumero.setFont(new Font(FlatRobotoFont.FAMILY, Font.BOLD, 24)); // Un toque más compacto (de 28 a 24)
         lblNumero.setForeground(new Color(248, 250, 252));
 
         JLabel lblAsunto = new JLabel(asunto);
-        lblAsunto.setFont(new Font(FlatRobotoFont.FAMILY, Font.PLAIN, 16));
+        lblAsunto.setFont(new Font(FlatRobotoFont.FAMILY, Font.PLAIN, 14));
         lblAsunto.setForeground(new Color(148, 163, 184));
 
         panelTitulo.add(lblNumero, "wrap");
@@ -1156,7 +1401,7 @@ public class DashboardVista extends JFrame {
         JLabel lblEstado = new JLabel(estado);
         lblEstado.setFont(new Font(FlatRobotoFont.FAMILY, Font.BOLD, 12));
         lblEstado.setOpaque(true);
-        lblEstado.setBorder(BorderFactory.createEmptyBorder(6, 16, 6, 16));
+        lblEstado.setBorder(BorderFactory.createEmptyBorder(4, 12, 4, 12)); // Padding interno del badge más ajustado
 
         Color colorEstado;
         if (estado.equals("Leído")) colorEstado = new Color(34, 197, 94);
@@ -1169,25 +1414,26 @@ public class DashboardVista extends JFrame {
         lblEstado.putClientProperty(FlatClientProperties.STYLE, "arc: 20");
 
         panelHeader.add(panelTitulo, "align left");
-        panelHeader.add(lblEstado, "align right");
+        panelHeader.add(lblEstado, "align right, aligny center");
 
         // ===== INFO GRID =====
-        JPanel panelInfo = new JPanel(new MigLayout("insets 0, gap 16", "[grow][grow][grow]", "[fill]"));
+        JPanel panelInfo = new JPanel(new MigLayout("insets 0, gap 12", "[grow][grow][grow]", "[fill]"));
         panelInfo.setOpaque(false);
 
-        panelInfo.add(crearInfoCard("Remitente", remitente, "👤", new Color(59, 130, 246)), "grow");
-        panelInfo.add(crearInfoCard("Dependencia", dependencia, "🏢", new Color(168, 85, 247)), "grow");
+        panelInfo.add(crearInfoCard("Usuario remitente", remitente, new Color(59, 130, 246)), "grow");
+        panelInfo.add(crearInfoCard("Dependencia", dependencia, new Color(168, 85, 247)), "grow");
 
         // Fechas
-        JPanel panelFechas = new JPanel(new MigLayout("insets 0, gap 16", "[grow][grow]", "[fill]"));
+        JPanel panelFechas = new JPanel(new MigLayout("insets 0, gap 12", "[grow][grow]", "[fill]"));
         panelFechas.setOpaque(false);
-        panelFechas.add(crearInfoCard("Fecha Recepción", fechaRecepcion, "📥", new Color(34, 197, 94)), "grow");
-        panelFechas.add(crearInfoCard("Fecha Emisión", fechaEmision != null ? fechaEmision : "No disponible", "📤", new Color(251, 146, 60)), "grow");
+        panelFechas.add(crearInfoCard("Fecha Recepción", fechaRecepcion, new Color(34, 197, 94)), "grow");
+        panelFechas.add(crearInfoCard("Fecha Emisión", fechaEmision != null ? fechaEmision : "No disponible", new Color(251, 146, 60)), "grow");
 
         // ===== CONTENIDO =====
         JLabel lblContenidoTitulo = new JLabel("Contenido del Oficio");
         lblContenidoTitulo.setFont(new Font(FlatRobotoFont.FAMILY, Font.BOLD, 14));
         lblContenidoTitulo.setForeground(new Color(248, 250, 252));
+        lblContenidoTitulo.setPreferredSize(new Dimension(0, 20));
 
         JTextArea txtContenido = new JTextArea(contenido);
         txtContenido.setFont(new Font(FlatRobotoFont.FAMILY, Font.PLAIN, 13));
@@ -1196,15 +1442,16 @@ public class DashboardVista extends JFrame {
         txtContenido.setLineWrap(true);
         txtContenido.setWrapStyleWord(true);
         txtContenido.setEditable(false);
-        txtContenido.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
-        
+        txtContenido.setPreferredSize (new Dimension (0, 120));
+        txtContenido.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+
         JScrollPane scrollContenido = new JScrollPane(txtContenido);
         scrollContenido.setBorder(BorderFactory.createEmptyBorder());
         scrollContenido.getViewport().setBackground(new Color(30, 41, 59));
         scrollContenido.setOpaque(false);
-        
+
         // ===== ADJUNTOS =====
-        JPanel panelAdjuntos = new JPanel(new MigLayout("insets 0, gap 8", "[fill]", "[]8[]"));
+        JPanel panelAdjuntos = new JPanel(new MigLayout("insets 0, gap 4", "[fill]", "[]4[]"));
         panelAdjuntos.setOpaque(false);
 
         JLabel lblAdjuntos = new JLabel("Archivos Adjuntos (" + adjuntos.size() + ")");
@@ -1218,10 +1465,10 @@ public class DashboardVista extends JFrame {
             lblVacio.setForeground(new Color(100, 116, 139));
             panelAdjuntos.add(lblVacio);
         } else {
-            JPanel panelListaAdjuntos = new JPanel(new MigLayout("insets 0, gap 8", "[fill]", "[]8[]"));
+            JPanel panelListaAdjuntos = new JPanel(new MigLayout("insets 0, gap 6", "[fill]", "[]6[]"));
             panelListaAdjuntos.setOpaque(false);
-            for (String adjunto : adjuntos) {
-                panelListaAdjuntos.add(crearAdjuntoItem(adjunto), "wrap");
+            for (int i = 0; i < adjuntos.size (); i ++) {
+                panelListaAdjuntos.add(crearAdjuntoItem(adjuntos.get(i), adjuntosAccionDescargar.get(i), adjuntosAccionVer.get (i)), "wrap");
             }
             panelAdjuntos.add(panelListaAdjuntos);
         }
@@ -1230,7 +1477,7 @@ public class DashboardVista extends JFrame {
         panel.add(panelHeader, "wrap, growx");
         panel.add(panelInfo, "wrap, growx");
         panel.add(panelFechas, "wrap, growx");
-        panel.add(lblContenidoTitulo, "wrap");
+        panel.add(lblContenidoTitulo, "wrap, growx 0, aligny top");    
         panel.add(scrollContenido, "grow, wrap");
         panel.add(panelAdjuntos, "wrap, growx");
 
@@ -1246,15 +1493,18 @@ public class DashboardVista extends JFrame {
             String estado,
             String contenido,
             String dependencia,
-            List<String> adjuntos) {
+            List<String> adjuntos,
+            List<Runnable> adjuntosAccionDescargar,
+            List<Runnable> adjuntosAccionVer) {
 
-        JDialog dialog = new JDialog(this, "Detalle del Oficio", true);
+        JDialog dialog = new JDialog(this, "Detalle del Oficio", false);
+        dialog.setDefaultCloseOperation (JFrame.DISPOSE_ON_CLOSE);
         dialog.setSize(700, 800);
         dialog.setLocationRelativeTo(this);
 
         JPanel panelDetalle = crearPanelDetalleOficio(
             id, remitente, asunto, fechaRecepcion, fechaEmision,
-            estado, contenido, dependencia, adjuntos
+            estado, contenido, dependencia, adjuntos, adjuntosAccionDescargar, adjuntosAccionVer
         );
 
         JScrollPane scroll = new JScrollPane(panelDetalle);
@@ -1265,15 +1515,17 @@ public class DashboardVista extends JFrame {
         dialog.add(scroll);
         dialog.setVisible(true);
     }
+    
+    public void cambiarEstado (String id) {
+        for (int i = 0; i < tablaOficiosRecibidos.getRowCount (); i ++) {
+            if (tablaOficiosRecibidos.getValueAt (i, 0).equals (id)) tablaOficiosRecibidos.setValueAt ("Leído", i, 4);
+        }
+    }
 
     // ========== GETTERS PARA LISTENERS (Controller) ==========
 
     public JTable getTablaOficios() {
-        return tablaOficios;
-    }
-
-    public DefaultTableModel getTableModel() {
-        return tableModel;
+        return tablaOficiosRecibidos;
     }
     
     public void setAccionRecibidos (Runnable accion) {
@@ -1292,17 +1544,21 @@ public class DashboardVista extends JFrame {
         btnNuevoOficio.addActionListener (e -> accion.run ());
     }
     
-    public void setAccionElegirOficio (Runnable accion) {
-        tablaOficios.addMouseListener(new MouseAdapter() {
+    public void setAccionElegirOficioRecibido (Runnable accion) {
+        tablaOficiosRecibidos.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
                 if (e.getClickCount() == 2) {
-                    int row = tablaOficios.getSelectedRow();
+                    int row = tablaOficiosRecibidos.getSelectedRow();
                     if (row >= 0) {
                         accion.run ();
                     }
                 }
             }
         });
+    }
+    
+    public void reiniciarNuevoOficio () {
+        panelNuevoOficio.clear ();
     }
 }

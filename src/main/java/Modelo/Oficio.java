@@ -6,7 +6,7 @@ package Modelo;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Map;
+import java.util.List;
 
 /**
  *
@@ -19,13 +19,13 @@ public class Oficio {
     private String asunto;
     private String cuerpo;
     private LocalDateTime FechaEnvio;
-    private ArrayList <String> userDest; //Usuarios destino, si es null significa que son todos los uduarios de la dependencia
     private LocalDateTime fechaLectura;
-    private ArrayList <Documento> Adjuntos;
+    private List <Documento> Adjuntos;
+    private List<List<String>> destinatarios;
     
     public Oficio() {
         this.FechaEnvio = LocalDateTime.now();
-        this.userDest = new ArrayList<>();
+        this.destinatarios = new ArrayList<>();
         this.Adjuntos = new ArrayList<>();
         fechaLectura = null;
     }
@@ -78,14 +78,6 @@ public class Oficio {
         this.FechaEnvio = FechaEnvio;
     }
 
-    public ArrayList<String> getUserDest() {
-        return userDest;
-    }
-
-    public void setUserDest(ArrayList<String> userDest) {
-        this.userDest = userDest;
-    }
-
     public LocalDateTime getFechaLectura() {
         return fechaLectura;
     }
@@ -94,13 +86,19 @@ public class Oficio {
         this.fechaLectura = fechaLectura;
     }
 
-    public ArrayList<Documento> getAdjuntos() {
+    public List<Documento> getAdjuntos() {
         return Adjuntos;
     }
 
     public void setAdjuntos(ArrayList<Documento> Adjuntos) {
         this.Adjuntos = Adjuntos;
     }
-    
-    
+
+    public List<List<String>> getDestinatarios() {
+        return destinatarios;
+    }
+
+    public void setDestinatarios(List<List<String>> destinatarios) {
+        this.destinatarios = destinatarios;
+    }
 }

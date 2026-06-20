@@ -5,7 +5,10 @@
 package Modelo;
 
 import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -46,6 +49,22 @@ public class BaseDatosUsuario extends BaseDatos{
             System.err.println("Error: " + e.getMessage ());
         }
         return null;
+    }
+    
+    public List <String> buscarUsuariosDependencia (int idDependencia) {
+        String sql = "SELECT nombre, userid FROM usuarios WHERE idDependencia = ?";
+        List <String> Usuarios = new ArrayList<>();
+        try (Connection conn = conectar (); PreparedStatement pstmt = conn.prepareStatement(sql);) {
+            pstmt.setInt (1, idDependencia);
+            try (ResultSet rs = pstmt.executeQuery();) {
+                while (rs.next()) {
+                    Usuarios.add (rs.getString ("nombre") + " (" + rs.getString ("userid") + ")");
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("Error al consultar la tabla dependencias: " + e.getMessage());
+        }
+        return Usuarios;
     }
     
     private String buscarFieldStringUsuarios (String userid, String field) {return buscarFieldString(userid, "userid", field, "usuarios");}

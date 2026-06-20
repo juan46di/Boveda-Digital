@@ -58,7 +58,7 @@ public class ModuloAutenticacion {
         else if (user instanceof UsuarioFirmante) {
             tipo = "Firmante";
         }
-        userBase.insertarUsuario(user.getUserid(), user.getNombre (), secure.generarhash(clave), secret, user.getDependenciaId(), tipo);
+        userBase.insertarUsuario(user.getUserid(), user.getNombre (), secure.generarHash(clave), secret, user.getDependenciaId(), tipo);
     }
     
     public Usuario existeUsuario (String userid) {
@@ -95,7 +95,7 @@ public class ModuloAutenticacion {
     public Usuario verificar (String userid, String password, String code) throws ErrorLogin {
         Usuario temp = existeUsuario (userid);
         String[] tempSecretos = userBase.buscarSecretos(userid);
-        if (temp == null || !secure.generarhash(password).equals (tempSecretos[0])) throw new ErrorLogin ("Combinación de Usuario o clave inválida.");
+        if (temp == null || !secure.generarHash(password).equals (tempSecretos[0])) throw new ErrorLogin ("Combinación de Usuario o clave inválida.");
         if (!verificar2FA (tempSecretos[1], code)) throw new ErrorLogin ("Código 2FA inválido.");
         System.out.println ("Verificación exitosa");
         return temp;
@@ -103,7 +103,7 @@ public class ModuloAutenticacion {
     
     public boolean verificar (String userid, String password) throws ErrorLogin {
         String[] tempSecretos = userBase.buscarSecretos(userid);
-        if (tempSecretos == null || !secure.generarhash(password).equals (tempSecretos[0])) throw new ErrorLogin ("Combinación de Usuario o clave inválida.");
+        if (tempSecretos == null || !secure.generarHash(password).equals (tempSecretos[0])) throw new ErrorLogin ("Combinación de Usuario o clave inválida.");
         System.out.println ("Verificación exitosa");
         return true;
     }
