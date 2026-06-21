@@ -9,6 +9,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -66,6 +67,22 @@ public class BaseDatosUsuario extends BaseDatos{
         }
         return Usuarios;
     }
+    
+    public List <List<Object>> buscarUsuarios () {
+        String sql = "SELECT userid, nombre, idDependencia, tipo FROM usuarios";
+        List <List<Object>> temp = new ArrayList<>();
+        try (Connection conn = conectar (); PreparedStatement pstmt = conn.prepareStatement(sql);) {
+            try (ResultSet rs = pstmt.executeQuery();) {
+                while (rs.next()) {
+                    temp.add (Arrays.asList (rs.getString ("userid"), rs.getString ("nombre"), rs.getInt ("idDependencia"), rs.getString ("tipo")));
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("Error al consultar la tabla dependencias: " + e.getMessage());
+        }
+        return temp;
+    }
+    
     
     private String buscarFieldStringUsuarios (String userid, String field) {return buscarFieldString(userid, "userid", field, "usuarios");}
 

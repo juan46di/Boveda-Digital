@@ -19,7 +19,6 @@ import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import java.util.Base64;
-import javax.crypto.CipherInputStream;
 import javax.crypto.CipherOutputStream;
 
 /**
@@ -80,30 +79,21 @@ public class ModuloSeguridad {
         if (msg == null || msg.isEmpty()) return "";
 
         try {
-            // Decodificamos el Base64 a bytes crudos cifrados
+            // 1. Decodificar Base64 directamente
             byte[] decodedData = Base64.getDecoder().decode(msg);
 
+            // 2. Inicializar el Cipher
             Cipher cipher = Cipher.getInstance(Algorithm);
             cipher.init(Cipher.DECRYPT_MODE, obtenerLlave(key));
 
-            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            // 3. Desencriptar en un solo paso rápido sin Streams
+            byte[] decryptedBytes = cipher.doFinal(decodedData);
 
-            // Leemos los bytes cifrados usando un CipherInputStream con buffer
-            try (CipherInputStream cis = new CipherInputStream(new ByteArrayInputStream(decodedData), cipher)) {
-
-                byte[] buffer = new byte[1024]; // Buffer de 1KB
-                int bytesLeidos;
-
-                while ((bytesLeidos = cis.read(buffer)) >= 0) {
-                    baos.write(buffer, 0, bytesLeidos);
-                }
-            }
-
-            // Reconstruimos el String final asegurando UTF-8
-            return baos.toString(StandardCharsets.UTF_8);
+            // 4. Reconstruir el String en UTF-8
+            return new String(decryptedBytes, StandardCharsets.UTF_8);
         } 
         catch (Exception e) {
-            System.err.println("Error al desencriptar texto con buffer: " + e.getMessage());
+            System.err.println("Error rápido al desencriptar texto: " + e.getMessage());
         }
         return null;
     }
@@ -266,4 +256,48 @@ public class ModuloSeguridad {
         }
         return null;
     }
+    
+    /**
+    * Valida una contraseña requisito por requisito y devuelve el error específico.
+    * * @param password La contraseña en texto plano
+    * @return Un String con el mensaje de error detallado, o null si la contraseña es válida.
+    */
+   public String validarPassword (String password) {
+       if (password == null || password.isEmpty()) {
+           return "La contraseña no puede estar vacía.";
+       }
+
+       // 1. Validar Longitud (Mínimo 8, Máximo 20)
+       if (password.length() < 8 || password.length() > 20) {
+           return "La contraseña debe tener entre 8 y 20 caracteres.";
+       }
+
+       // 2. Validar que no contenga espacios en blanco
+       if (password.contains(" ")) {
+           return "La contraseña no puede contener espacios en blanco.";
+       }
+
+       // 3. Validar al menos una letra Mayúscula
+       if (!password.matches(".*[A-Z].*")) {
+           return "La contraseña debe contener al menos una letra mayúscula.";
+       }
+
+       // 4. Validar al menos una letra Minúscula
+       if (!password.matches(".*[a-z].*")) {
+           return "La contraseña debe contener al menos una letra minúscula.";
+       }
+
+       // 5. Validar al menos un Número
+       if (!password.matches(".*\\d.*")) {
+           return "La contraseña debe contener al menos un número.";
+       }
+
+       // 6. Validar al menos un Carácter Especial (@$!%*?&.)
+       if (!password.matches(".*[@$!%*?&.].*")) {
+           return "La contraseña debe incluir al menos un carácter especial (@, $, !, %, *, ?, &, .).";
+       }
+
+       // Si pasó todas las validaciones sin retornar, está perfecta
+       return null;
+   }
 }

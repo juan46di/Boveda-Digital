@@ -8,11 +8,18 @@ import dev.samstevens.totp.code.CodeGenerator;
 import dev.samstevens.totp.code.CodeVerifier;
 import dev.samstevens.totp.code.DefaultCodeGenerator;
 import dev.samstevens.totp.code.DefaultCodeVerifier;
+import dev.samstevens.totp.code.HashingAlgorithm;
+import dev.samstevens.totp.exceptions.QrGenerationException;
+import dev.samstevens.totp.qr.QrData;
+import dev.samstevens.totp.qr.QrDataFactory;
+import dev.samstevens.totp.qr.QrGenerator;
+import dev.samstevens.totp.qr.ZxingPngQrGenerator;
 import dev.samstevens.totp.secret.DefaultSecretGenerator;
 import dev.samstevens.totp.secret.SecretGenerator;
 import dev.samstevens.totp.time.SystemTimeProvider;
 import dev.samstevens.totp.time.TimeProvider;
 import java.util.Scanner;
+import javax.swing.ImageIcon;
 
 /**
  *
@@ -46,19 +53,35 @@ public class ModuloAutenticacion {
         userBase.eliminarUsuario (userid);
     }
     
-    public void registrarUsuario (Usuario user, String clave) {
-        String secret = generarLlave2FA(), tipo = "";
-        System.out.println (secret); //Lógica para mostrar la llave, por ahora solamente la imprime
-        if (user instanceof Administrador) {
-            tipo = "Admin";
+    public ImageIcon generarImagenQR(String label, String secretKey) {
+        try {
+            // 1. Crear la estructura de datos compatible con Google Authenticator / Authy
+            QrData data = new QrData.Builder()
+                    .label(label)
+                    .secret(secretKey)
+                    .issuer("Bóveda Digital")
+                    .algorithm(HashingAlgorithm.SHA1) // Forzamos SHA1 estándar
+                    .digits(6)                        // 6 dígitos
+                    .period(30)                       // Bloques de 30 segundos
+                    .build();
+
+            // 2. Instanciar el generador de imágenes QR (Genera un PNG en un arreglo de bytes)
+            QrGenerator generator = new ZxingPngQrGenerator();
+            byte[] imageData = generator.generate(data);
+
+            // 3. Convertir el arreglo de bytes directamente a un ImageIcon de Swing
+            return new ImageIcon(imageData);
+
+        } catch (QrGenerationException e) {
+            System.err.println("Error de auditoría: No se pudo renderizar la matriz del QR: " + e.getMessage());
+            return null;
         }
-        else if (user instanceof UsuarioOperativo) {
-            tipo = "Operativo";
-        }
-        else if (user instanceof UsuarioFirmante) {
-            tipo = "Firmante";
-        }
-        userBase.insertarUsuario(user.getUserid(), user.getNombre (), secure.generarHash(clave), secret, user.getDependenciaId(), tipo);
+    }
+    
+    public ImageIcon registrarUsuario (String userId, String nombre, int idDependencia, String tipo, String clave) {
+        String secret = generarLlave2FA();
+        userBase.insertarUsuario(userId, nombre, secure.generarHash(clave), secret, idDependencia, tipo);
+        return generarImagenQR("Bóveda Digital - " + userId, secret);
     }
     
     public Usuario existeUsuario (String userid) {

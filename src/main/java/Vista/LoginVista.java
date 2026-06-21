@@ -7,8 +7,6 @@ import net.miginfocom.swing.MigLayout;
 
 import javax.swing.*;
 import java.awt.*;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
 
 public class LoginVista extends JFrame {
 
@@ -17,9 +15,6 @@ public class LoginVista extends JFrame {
     private JButton btnIngresar;
     private JLabel lblError;
     private JPanel panelForm;
-    
-    private boolean hover = false;
-    private boolean pressed = false;
 
     public LoginVista() {
         initFlatLaf();
@@ -114,26 +109,15 @@ public class LoginVista extends JFrame {
         lblSub.setForeground(new Color(148, 163, 184));
 
         // Campo Usuario
-        txtUsuario = new JTextField();
-        txtUsuario.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Usuario");
+        txtUsuario = new CampoTexto ("Usuario");
         txtUsuario.putClientProperty(FlatClientProperties.TEXT_FIELD_LEADING_ICON,
             new FlatSVGIcon("icons/user.svg", 16, 16));
-        txtUsuario.putClientProperty(FlatClientProperties.STYLE,
-            "arc: 12; focusWidth: 2; innerFocusWidth: 1; background: #1E293B; foreground: #F1F5F9; focusedBorderColor: #3B82F6; borderColor: #334155");
-        txtUsuario.setFont(new Font(FlatRobotoFont.FAMILY, Font.PLAIN, 14));
-        txtUsuario.setCaretColor(new Color(241, 245, 249));
         txtUsuario.addActionListener (e -> btnIngresar.doClick ());
 
         // Campo Password
-        txtPassword = new JPasswordField();
-        txtPassword.putClientProperty(FlatClientProperties.PLACEHOLDER_TEXT, "Contraseña");
+        txtPassword = new CampoContraseña("Contraseña");
         txtPassword.putClientProperty(FlatClientProperties.TEXT_FIELD_LEADING_ICON,
             new FlatSVGIcon("icons/lock.svg", 16, 16));
-        txtPassword.putClientProperty(FlatClientProperties.TEXT_FIELD_SHOW_CLEAR_BUTTON, true);
-        txtPassword.putClientProperty(FlatClientProperties.STYLE,
-            "arc: 12; focusWidth: 2; innerFocusWidth: 1; showRevealButton: true; background: #1E293B; foreground: #F1F5F9; focusedBorderColor: #3B82F6; borderColor: #334155");
-        txtPassword.setFont(new Font(FlatRobotoFont.FAMILY, Font.PLAIN, 14));
-        txtPassword.setCaretColor(new Color(241, 245, 249));
         txtPassword.addActionListener (e -> btnIngresar.doClick ());
 
         // ERROR - Panel con fondo rojo, ARRIBA DEL BOTÓN
@@ -170,70 +154,7 @@ public class LoginVista extends JFrame {
         panelError.add(lblError);
 
         // Botón Ingresar con efectos hover
-        btnIngresar = new JButton("Ingresar") {
-            @Override
-            protected void paintComponent(Graphics g) {
-                Graphics2D g2d = (Graphics2D) g.create();
-                g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-
-                Color colorBase = new Color(59, 130, 246);
-                Color colorHover = new Color(96, 165, 250);
-                Color colorPressed = new Color(29, 78, 216);
-
-                Color actualColor;
-                if (pressed) actualColor = colorPressed;
-                else if (hover) actualColor = colorHover;
-                else actualColor = colorBase;
-
-                GradientPaint gp = new GradientPaint(
-                    0, 0, actualColor,
-                    getWidth(), getHeight(), pressed ? new Color(30, 64, 175) : new Color(37, 99, 235)
-                );
-                g2d.setPaint(gp);
-                g2d.fillRoundRect(0, 0, getWidth(), getHeight(), 12, 12);
-
-                if (!pressed) {
-                    GradientPaint shine = new GradientPaint(
-                        0, 0, new Color(255, 255, 255, hover ? 40 : 20),
-                        0, getHeight() / 2, new Color(255, 255, 255, 0)
-                    );
-                    g2d.setPaint(shine);
-                    g2d.fillRoundRect(0, 0, getWidth(), getHeight() / 2, 12, 12);
-                }
-
-                if (pressed) {
-                    g2d.setColor(new Color(0, 0, 0, 30));
-                    g2d.fillRoundRect(0, getHeight() / 2, getWidth(), getHeight() / 2, 12, 12);
-                }
-
-                g2d.setColor(Color.WHITE);
-                g2d.setFont(getFont());
-                
-                int textOffsetY = pressed ? 1 : 0;
-                
-                FontMetrics fm = g2d.getFontMetrics();
-                String text = getText();
-                int x = (getWidth() - fm.stringWidth(text)) / 2;
-                int y = ((getHeight() - fm.getHeight()) / 2) + fm.getAscent() + textOffsetY;
-                g2d.drawString(text, x, y);
-
-                g2d.dispose();
-            }
-        };
-        btnIngresar.setFont(new Font(FlatRobotoFont.FAMILY, Font.BOLD, 14));
-        btnIngresar.setForeground(Color.WHITE);
-        btnIngresar.setFocusPainted(false);
-        btnIngresar.setBorderPainted(false);
-        btnIngresar.setContentAreaFilled(false);
-        btnIngresar.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btnIngresar.setPreferredSize(new Dimension(0, 45));
-
-        btnIngresar.addMouseListener(new MouseAdapter() {
-            @Override public void mouseEntered(MouseEvent e) { hover = true; btnIngresar.repaint(); }
-            @Override public void mouseExited(MouseEvent e) { hover = false; pressed = false; btnIngresar.repaint(); }
-            @Override public void mousePressed(MouseEvent e) { pressed = true; btnIngresar.repaint(); }
-            @Override public void mouseReleased(MouseEvent e) { pressed = false; btnIngresar.repaint(); }
-        });
+        btnIngresar = new GradientButton ("Ingresar");
 
         // Layout - SIN ALTURAS FIJAS EXCESIVAS, DEJANDO QUE MIGLAYOUT DISTRIBUYA
         // Usamos "grow" para que los campos ocupen espacio proporcional

@@ -12,7 +12,10 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  *
@@ -37,108 +40,193 @@ public class BaseDatosOficio extends BaseDatos {
     }
     
     public List<List<Object>> consultarBandejaEntrada(String userId, int idDependenciaUsuario) {
+        // Esta es la lista idéntica a la que usas actualmente
         List<List<Object>> oficiosId = new ArrayList<>();
-        String sql = "SELECT DISTINCT o.id, o.asunto, o.cuerpo, o.fecha_envio, o.user_id_remitente, od.fecha_lectura " +
-                 "FROM oficio o " +
-                 "LEFT JOIN oficio_destinatario od ON o.id = od.oficio_id AND od.user_id_destino = ? " +
-                 "WHERE (o.id_dependencia_destino = ? AND NOT EXISTS (" +
-                 "    SELECT 1 FROM oficio_destinatario sub WHERE sub.oficio_id = o.id AND sub.user_id_destino IS NOT NULL" +
-                 ")) " +
-                 "OR (od.user_id_destino = ?)";
-        String sql2 = "SELECT nombre_archivo, ruta FROM adjunto WHERE (oficio_id = ?)";
 
-        try (Connection conn = conectar();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            
-            pstmt.setString(1, userId);
-            pstmt.setInt(2, idDependenciaUsuario);
-            pstmt.setString(3, userId);
-            
-            try (ResultSet rs = pstmt.executeQuery()) {
-                while (rs.next()) {
-                    List<List<String>> adjuntos = new ArrayList<>();
-                    try (PreparedStatement pstmt2 = conn.prepareStatement(sql2)) {
-                        pstmt2.setInt (1, rs.getInt ("id"));
-                        try (ResultSet rs2 = pstmt2.executeQuery()) {
-                            while (rs2.next ()) {
-                                adjuntos.add (List.of (rs2.getString("nombre_archivo"), rs2.getString("ruta")));
+        // Este mapa es temporal y solo sirve para saber en qué lista meter cada adjunto
+        Map<Integer, List<List<String>>> mapaTemporalAdjuntos = new HashMap<>();
+        List<Integer> idsOficios = new ArrayList<>();
+
+        String sqlOficios = "SELECT DISTINCT o.id, o.asunto, o.cuerpo, o.fecha_envio, o.user_id_remitente, od.fecha_lectura " +
+                    "FROM oficio o " +
+                    "LEFT JOIN oficio_destinatario od ON o.id = od.oficio_id AND (od.user_id_destino = ? OR od.user_id_destino IS NULL) " +
+                    "WHERE (o.id_dependencia_destino = ? AND EXISTS (" +
+                    "    SELECT 1 FROM oficio_destinatario sub WHERE sub.oficio_id = o.id AND sub.user_id_destino IS NULL" +
+                    ") AND NOT EXISTS (" +
+                    "    SELECT 1 FROM oficio_destinatario sub WHERE sub.oficio_id = o.id AND sub.user_id_destino = ?" +
+                    ")) " +
+                    "OR (od.user_id_destino = ?)";
+
+        try (Connection conn = conectar()) {
+
+            // 1. Llenamos la lista principal de oficios
+            try (PreparedStatement pstmt = conn.prepareStatement(sqlOficios)) {
+                pstmt.setString(1, userId);
+                pstmt.setInt(2, idDependenciaUsuario);
+                pstmt.setString(3, userId);
+                pstmt.setString(4, userId);
+
+                try (ResultSet rs = pstmt.executeQuery()) {
+                    while (rs.next()) {
+                        if (rs.getString("user_id_remitente").equals(userId)) continue;
+
+                        int id = rs.getInt("id");
+                        idsOficios.add(id);
+
+                        // Creamos la sublista de adjuntos para este oficio específico
+                        List<List<String>> listaAdjuntosEsteOficio = new ArrayList<>();
+
+                        // Guardamos la referencia en el mapa temporal para encontrarla rápido después
+                        mapaTemporalAdjuntos.put(id, listaAdjuntosEsteOficio);
+
+                        // Insertamos los datos en tu estructura de Lista tradicional
+                        oficiosId.add(new ArrayList<>(Arrays.asList(
+                            id, 
+                            rs.getString("user_id_remitente"), 
+                            rs.getString("asunto"), 
+                            rs.getString("cuerpo"), 
+                            rs.getString("fecha_envio"), 
+                            rs.getString("fecha_lectura"), 
+                            listaAdjuntosEsteOficio // <-- Aquí va la lista de adjuntos vacía por ahora
+                        )));
+                    }
+                }
+            }
+
+            // 2. Traemos todos los adjuntos juntos y los metemos en sus respectivas listas
+            if (!idsOficios.isEmpty()) {
+                String placeholders = String.join(",", Collections.nCopies(idsOficios.size(), "?"));
+                String sqlAdjuntos = "SELECT oficio_id, nombre_archivo, ruta FROM adjunto WHERE oficio_id IN (" + placeholders + ")";
+
+                try (PreparedStatement pstmtAdj = conn.prepareStatement(sqlAdjuntos)) {
+                    for (int i = 0; i < idsOficios.size(); i++) {
+                        pstmtAdj.setInt(i + 1, idsOficios.get(i));
+                    }
+
+                    try (ResultSet rsAdj = pstmtAdj.executeQuery()) {
+                        while (rsAdj.next()) {
+                            int oficioId = rsAdj.getInt("oficio_id");
+                            String nombre = rsAdj.getString("nombre_archivo");
+                            String ruta = rsAdj.getString("ruta");
+
+                            // Buscamos la lista interna del oficio usando el mapa temporal y añadimos el adjunto
+                            if (mapaTemporalAdjuntos.containsKey(oficioId)) {
+                                mapaTemporalAdjuntos.get(oficioId).add(Arrays.asList(nombre, ruta));
                             }
                         }
                     }
-                    if (!rs.getString ("user_id_remitente").equals (userId))
-                        oficiosId.add(Arrays.asList (rs.getInt ("id"), rs.getString ("user_id_remitente"), rs.getString ("asunto"), rs.getString ("cuerpo"), rs.getString ("fecha_envio"), rs.getString ("fecha_lectura"), adjuntos));
                 }
             }
+
         } catch (SQLException e) {
-            System.err.println("Error al consultar la bandeja de entrada: " + e.getMessage());
+            System.err.println("Error en la consulta: " + e.getMessage());
         }
+
+        // Retorna exactamente el List<List<Object>> que tus otros métodos esperan recibir
         return oficiosId;
     }
     
     public List<List<Object>> consultarOficiosEnviados(String userIdRemitente) {
+        // Esta es la lista principal idéntica a la tuya
         List<List<Object>> oficiosId = new ArrayList<>();
 
-        // Consulta principal: Filtra estrictamente por el remitente
+        // Mapas temporales en memoria para asociar los IDs con sus respectivas listas
+        Map<Integer, List<List<String>>> mapaDestinatarios = new HashMap<>();
+        Map<Integer, List<List<String>>> mapaAdjuntos = new HashMap<>();
+        List<Integer> idsOficios = new ArrayList<>();
+
+        // 1. CONSULTA PRINCIPAL: Solo los oficios del remitente
         String sqlOficios = "SELECT id, asunto, cuerpo, fecha_envio, id_dependencia_destino " +
                             "FROM oficio " +
                             "WHERE user_id_remitente = ?";
 
-        // Consulta para obtener TODOS los destinatarios de un oficio específico
-        String sqlDestinatarios = "SELECT user_id_destino, fecha_lectura FROM oficio_destinatario WHERE oficio_id = ?";
+        try (Connection conn = conectar()) {
 
-        // Consulta para obtener los adjuntos
-        String sqlAdjuntos = "SELECT nombre_archivo, ruta FROM adjunto WHERE oficio_id = ?";
+            // FASE 1: Obtener la lista base de oficios
+            try (PreparedStatement pstmtOficio = conn.prepareStatement(sqlOficios)) {
+                pstmtOficio.setString(1, userIdRemitente);
 
-        try (Connection conn = conectar();
-             PreparedStatement pstmtOficio = conn.prepareStatement(sqlOficios)) {
+                try (ResultSet rsOficio = pstmtOficio.executeQuery()) {
+                    while (rsOficio.next()) {
+                        int oficioId = rsOficio.getInt("id");
+                        idsOficios.add(oficioId);
 
-            pstmtOficio.setString(1, userIdRemitente);
+                        // Inicializamos las sublistas para este oficio específico
+                        List<List<String>> listaDestinatariosEsteOficio = new ArrayList<>();
+                        List<List<String>> listaAdjuntosEsteOficio = new ArrayList<>();
 
-            try (ResultSet rsOficio = pstmtOficio.executeQuery()) {
-                while (rsOficio.next()) {
-                    int oficioId = rsOficio.getInt("id");
+                        // Guardamos la referencia en los mapas para llenarlas después
+                        mapaDestinatarios.put(oficioId, listaDestinatariosEsteOficio);
+                        mapaAdjuntos.put(oficioId, listaAdjuntosEsteOficio);
 
-                    // 1. Obtener múltiples destinatarios (Maneja N filas o ninguna/NULL)
-                    List<List<String>> destinatarios = new ArrayList<>();
-                    try (PreparedStatement pstmtDest = conn.prepareStatement(sqlDestinatarios)) {
-                        pstmtDest.setInt(1, oficioId);
-                        try (ResultSet rsDest = pstmtDest.executeQuery()) {
-                            while (rsDest.next()) {
-                                String destino = rsDest.getString("user_id_destino");
-                                String lectura = rsDest.getString("fecha_lectura");
-                                if (destino != null)
-                                    destinatarios.add(Arrays.asList(destino, lectura));
-                            }
-                        }
+                        // Armamos la estructura de fila idéntica a tu código original
+                        oficiosId.add(new ArrayList<>(Arrays.asList(
+                            oficioId,
+                            rsOficio.getInt("id_dependencia_destino"),
+                            rsOficio.getString("asunto"),
+                            rsOficio.getString("cuerpo"),
+                            rsOficio.getString("fecha_envio"),
+                            listaDestinatariosEsteOficio, // <-- Sublista de destinatarios (vacía por ahora)
+                            listaAdjuntosEsteOficio        // <-- Sublista de adjuntos (vacía por ahora)
+                        )));
                     }
-
-                    // 2. Obtener los adjuntos
-                    List<List<String>> adjuntos = new ArrayList<>();
-                    try (PreparedStatement pstmtAdj = conn.prepareStatement(sqlAdjuntos)) {
-                        pstmtAdj.setInt(1, oficioId);
-                        try (ResultSet rsAdj = pstmtAdj.executeQuery()) {
-                            while (rsAdj.next()) {
-                                adjuntos.add(Arrays.asList(rsAdj.getString("nombre_archivo"), rsAdj.getString("ruta")));
-                            }
-                        }
-                    }
-
-                    // 3. Armar la estructura final de la fila
-                    // Agregamos la lista de destinatarios y la lista de adjuntos al final
-                    oficiosId.add(Arrays.asList(
-                        oficioId,
-                        rsOficio.getInt ("id_dependencia_destino"),
-                        rsOficio.getString("asunto"),
-                        rsOficio.getString("cuerpo"),
-                        rsOficio.getString("fecha_envio"),
-                        destinatarios, // <-- Lista con todas las filas de destinatarios
-                        adjuntos
-                    ));
                 }
             }
+
+            // Si no hay oficios, no tiene sentido hacer las siguientes consultas
+            if (!idsOficios.isEmpty()) {
+                // Preparamos los placeholders (?, ?, ...) para el operador IN
+                String placeholders = String.join(",", Collections.nCopies(idsOficios.size(), "?"));
+
+                // FASE 2: Obtener TODOS los destinatarios de golpe
+                String sqlDestinatarios = "SELECT oficio_id, user_id_destino, fecha_lectura " +
+                                          "FROM oficio_destinatario WHERE oficio_id IN (" + placeholders + ")";
+
+                try (PreparedStatement pstmtDest = conn.prepareStatement(sqlDestinatarios)) {
+                    for (int i = 0; i < idsOficios.size(); i++) {
+                        pstmtDest.setInt(i + 1, idsOficios.get(i));
+                    }
+                    try (ResultSet rsDest = pstmtDest.executeQuery()) {
+                        while (rsDest.next()) {
+                            int oficioId = rsDest.getInt("oficio_id");
+                            String destino = rsDest.getString("user_id_destino");
+                            String lectura = rsDest.getString("fecha_lectura");
+
+                            if (destino != null && mapaDestinatarios.containsKey(oficioId)) {
+                                // Al añadirlo aquí, automáticamente se refleja dentro de 'oficiosId'
+                                mapaDestinatarios.get(oficioId).add(Arrays.asList(destino, lectura));
+                            }
+                        }
+                    }
+                }
+
+                // FASE 3: Obtener TODOS los adjuntos de golpe
+                String sqlAdjuntos = "SELECT oficio_id, nombre_archivo, ruta " +
+                                     "FROM adjunto WHERE oficio_id IN (" + placeholders + ")";
+
+                try (PreparedStatement pstmtAdj = conn.prepareStatement(sqlAdjuntos)) {
+                    for (int i = 0; i < idsOficios.size(); i++) {
+                        pstmtAdj.setInt(i + 1, idsOficios.get(i));
+                    }
+                    try (ResultSet rsAdj = pstmtAdj.executeQuery()) {
+                        while (rsAdj.next()) {
+                            int oficioId = rsAdj.getInt("oficio_id");
+                            String nombre = rsAdj.getString("nombre_archivo");
+                            String ruta = rsAdj.getString("ruta");
+
+                            if (mapaAdjuntos.containsKey(oficioId)) {
+                                // Al añadirlo aquí, automáticamente se refleja dentro de 'oficiosId'
+                                mapaAdjuntos.get(oficioId).add(Arrays.asList(nombre, ruta));
+                            }
+                        }
+                    }
+                }
+            }
+
         } catch (SQLException e) {
-            System.err.println("Error al consultar los oficios enviados: " + e.getMessage());
+            System.err.println("Error al consultar los oficios enviados optimizados: " + e.getMessage());
         }
+
         return oficiosId;
     }
     
@@ -208,7 +296,6 @@ public class BaseDatosOficio extends BaseDatos {
                 while (rs.next()) {
                     List<Object> temp = new ArrayList<>();
                     temp.add (rs.getInt("id"));
-                    temp.add (rs.getInt("oficio_id"));
                     temp.add (rs.getString("user_id_firmante"));
                     temp.add (rs.getString("hash_firma"));
                     temp.add (rs.getString("fecha_firma"));

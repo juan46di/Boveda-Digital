@@ -21,8 +21,6 @@ public class LoginModelo {
         this.red = red;
     }
     
-    
-    
     public boolean comprobarUsuario (String userId, String password) throws ErrorLogin {
         return module.verificar (userId, password);
     }

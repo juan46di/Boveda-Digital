@@ -34,6 +34,7 @@ public class TwoFAVista extends JFrame {
         setSize(440, 520);
         setLocationRelativeTo(null);
         setResizable(false);
+        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
 
         // Panel principal con gradiente oscuro
         JPanel panelMain = new JPanel(new MigLayout("fill, insets 0", "[center]", "[center]")) {

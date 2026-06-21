@@ -75,16 +75,17 @@ public class RedDeTransmision {
         return false;
     };
 
-    void agregarFirma(int idOficio, String userid) {
+    public void agregarFirma(int idOficio, String userid) {
         String fecha = LocalDateTime.now().format (DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
         ofBase.insertarFirma(idOficio, userid, secure.generarHash(idOficio + userid + fecha), fecha);
     }
 
-    List <String> obtenerFirmas(int seleccion) { //Retorna lista con usuarios firmantes
-        List<List<Object>> lista = ofBase.obtenerFirmasPorOficio (seleccion);
-        List<String> temp = new ArrayList<>();
-        for (List<Object> firma : lista)
-            temp.add ((String) firma.get(2));
-        return temp;
+    public List<FirmaDigital> obtenerFirmas(int idOficio) { //Retorna lista con usuarios firmantes
+        List <FirmaDigital> firmas = new ArrayList<>();
+        for (List<Object> firma : ofBase.obtenerFirmasPorOficio (idOficio)) {
+            if (((String) firma.get (2)).equals (secure.generarHash(idOficio + (String) firma.get (1) + (String) firma.get (3))))
+                firmas.add (new FirmaDigital ((int) firma.get (0), idOficio, (String) firma.get (1), (String) firma.get (2), (String) firma.get (3)));
+        }
+        return firmas;
     }
 }
