@@ -32,6 +32,8 @@ public class DashboardModelo {
     private List<Usuario> usuarios;
     private List<List<String>> logs;
     
+    private int totalEnviados = 0;
+    private int totalLeidos = 0;
     private int totalUsuarios = 0;
     private int totalLogs = 0;
 
@@ -108,9 +110,25 @@ public class DashboardModelo {
     public List<List<String>> getLogs() {
         return logs;
     }
+
+    public int getTotalEnviados() {
+        return totalEnviados;
+    }
+
+    public void setTotalEnviados(int totalEnviados) {
+        this.totalEnviados = totalEnviados;
+    }
+
+    public int getTotalRecibidos() {
+        return totalLeidos;
+    }
+
+    public void setTotalRecibidos(int totalLeidos) {
+        this.totalLeidos = totalLeidos;
+    }
     
     public void leerOficiosRecibidos () {
-        List <List<Object>> temp = ofBase.consultarBandejaEntrada (usuarioActual.getUserid (), usuarioActual.getDependenciaId());
+        List <List<Object>> temp = ofBase.consultarBandejaEntrada (usuarioActual.getUserId (), usuarioActual.getDependenciaId());
         listaOficiosRecibidos = new ArrayList<>();
         byte [] llave = depBase.buscarLlave(usuarioActual.getDependenciaId());
         for (List <Object> aux : temp) {
@@ -136,7 +154,7 @@ public class DashboardModelo {
     }
     
     public void leerOficiosEnviados () {
-        List <List<Object>> temp = ofBase.consultarOficiosEnviados (usuarioActual.getUserid ());
+        List <List<Object>> temp = ofBase.consultarOficiosEnviados (usuarioActual.getUserId ());
         listaOficiosEnviados = new ArrayList<>();
         Map<Integer, byte[]> cacheLlaves = new HashMap<>();
         for (List <Object> aux : temp) {
@@ -185,7 +203,7 @@ public class DashboardModelo {
     }
 
     public void registrarLectura(Oficio oficio) {
-        ofBase.registrarLecturaOficio (oficio.getId (), usuarioActual.getUserid ());
+        ofBase.registrarLecturaOficio (oficio.getId (), usuarioActual.getUserId ());
     }
     
     public List <String> getDependencias () {
@@ -202,5 +220,13 @@ public class DashboardModelo {
 
     public void setTotalLogs(int totalLogs) {
         this.totalLogs = totalLogs;
+    }
+    
+    public void registrarLog (String desc) {
+        new Thread(() -> {logBase.insertarLog(desc);}).start();
+    }
+
+    public boolean existeFirma(int id) {
+        return ofBase.existeFirma (id, usuarioActual.getUserId());
     }
 }

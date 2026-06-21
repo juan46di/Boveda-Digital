@@ -4,6 +4,7 @@
  */
 package Controlador;
 
+import Modelo.BaseDatosLogs;
 import Modelo.DashboardModelo;
 import Modelo.LoginModelo;
 import Modelo.ErrorLogin;
@@ -44,10 +45,12 @@ public class LoginControlador {
                         try {modelo.setUsuarioActual(modelo.comprobarUsuario(vista.getUsuario (), vista.getPassword(), vista2FA.getCodigo()));}
                         catch (ErrorLogin e) {
                             vista2FA.mostrarError (e.getMessage());
+                            new BaseDatosLogs().insertarLog("Inicio de sesión fallido como usuario " + vista.getUsuario () + "\nError: " + e.getMessage());
                             return;
                         }
                         vista2FA.dispose ();
-                        vista.mostrarExito ("Iniciaste sesión exitosamente como " + modelo.getUsuarioActual().getUserid ());
+                        vista.mostrarExito ("Iniciaste sesión exitosamente como " + modelo.getUsuarioActual().getUserId ());
+                        new BaseDatosLogs().insertarLog("Inicio de sesión exitoso como usuario " + modelo.getUsuarioActual().getUserId ());
                         vista.dispose ();
                         DashboardVista vistaDashboard = new DashboardVista (modelo.getUsuarioActual().getNombre (), modelo.getUsuarioActual().getDependencia().getDireccion());
                         DashboardModelo modeloDashboard = new DashboardModelo (modelo.getUsuarioActual(), modelo.getSecure(), modelo.getModule(), modelo.getRed());

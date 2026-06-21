@@ -9,7 +9,6 @@ package Modelo;
  * @author carl
  */
 public class UsuarioOperativo extends Usuario{
-    
     public UsuarioOperativo(String nombre, String userid, Dependencia dependencia, ModuloAutenticacion module, RedDeTransmision red) {
         super(nombre, userid, dependencia, module, red);
     }

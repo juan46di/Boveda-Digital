@@ -6,7 +6,6 @@ package Vista;
 
 import com.formdev.flatlaf.FlatClientProperties;
 import com.formdev.flatlaf.fonts.roboto.FlatRobotoFont;
-import com.formdev.flatlaf.ui.FlatLineBorder;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
@@ -31,7 +30,6 @@ public class AreaTexto extends JTextArea {
     }
 
     private void inicializarEstilos() {
-        // 🎨 Eliminamos 'arc' y las propiedades de bordes que JTextArea no reconoce
         putClientProperty(FlatClientProperties.STYLE, 
             "background: #1E293B; " +
             "foreground: #F1F5F9"

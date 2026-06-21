@@ -4,17 +4,12 @@
  */
 package Vista;
 
-import com.formdev.flatlaf.FlatClientProperties;
 import com.formdev.flatlaf.fonts.roboto.FlatRobotoFont;
 import net.miginfocom.swing.MigLayout;
 
 import javax.swing.*;
-import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
-import javax.swing.table.JTableHeader;
 import java.awt.*;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
 
 /**
  *
@@ -30,7 +25,7 @@ public class PanelGestionUsuarios extends PanelConTablaPaginada {
     }
 
     private void initComponents() {
-        setLayout(new MigLayout("fill, insets 24", "[fill]", "[]16[]20[]14[fill]14[]"));
+        setLayout(new MigLayout("fill, insets 24", "[fill]", "[] 16 [fill, grow] 14 []"));
         setOpaque(true);
         setBackground(new Color(15, 23, 42));
 
@@ -68,7 +63,6 @@ public class PanelGestionUsuarios extends PanelConTablaPaginada {
         scrollPane.getViewport().setBackground(new Color(15, 23, 42));
 
         add(panelHeader, "growx, wrap");
-        add(Box.createGlue(), "wrap");
         add(scrollPane, "grow, wrap");
         add(panelFooter, "growx");
     }

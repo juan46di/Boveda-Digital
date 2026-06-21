@@ -4,14 +4,11 @@
  */
 package Vista;
 
-import com.formdev.flatlaf.FlatClientProperties;
 import com.formdev.flatlaf.fonts.roboto.FlatRobotoFont;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Font;
-import java.util.ArrayList;
-import java.util.List;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
@@ -19,7 +16,6 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
-import javax.swing.RowFilter;
 import javax.swing.SwingConstants;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
@@ -51,13 +47,9 @@ public class PanelOficioRecibido extends PanelConTablaPaginada{
         JPanel panelHeader = new JPanel(new MigLayout("insets 0", "[fill] 20 [fill]", "[center]"));
         panelHeader.setOpaque(false);
 
-        JLabel lblTitulo = new JLabel("Bandeja de Entrada");
-        lblTitulo.setFont(new Font(FlatRobotoFont.FAMILY, Font.BOLD, 24));
-        lblTitulo.setForeground(new Color(248, 250, 252));
+        JLabel lblTitulo = new LabelForm ("Bandeja de Entrada", true);
 
-        JLabel lblSubtitulo = new JLabel("Gestión de comunicaciones oficiales recibidas");
-        lblSubtitulo.setFont(new Font(FlatRobotoFont.FAMILY, Font.PLAIN, 12));
-        lblSubtitulo.setForeground(new Color(148, 163, 184));
+        JLabel lblSubtitulo = new LabelSubtitulo ("Gestión de comunicaciones oficiales recibidas");
 
         // 🔧 Aseguramos que el contenedor del título también se alinee al centro
         JPanel panelTitulo = new JPanel(new MigLayout("insets 0", "[fill]", "[]3[]"));

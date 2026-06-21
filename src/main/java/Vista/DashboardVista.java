@@ -14,7 +14,6 @@ import java.awt.CardLayout;
 import java.awt.Insets;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.util.ArrayList;
 import java.util.List;
 
 public class DashboardVista extends JFrame {
@@ -56,8 +55,6 @@ public class DashboardVista extends JFrame {
         JOptionPane.showMessageDialog(this, msg, nombre, JOptionPane.INFORMATION_MESSAGE);
     }
 
-    // ========== INICIALIZACIÓN ==========
-
     private void initComponents (String nombre, String dep) {
         setTitle("Bóveda Digital - Panel de Control");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -78,8 +75,6 @@ public class DashboardVista extends JFrame {
 
         add(panelMain);
     }
-
-    // ========== SIDEBAR ==========
 
     private JPanel createSidebar(String nombre, String dep) {
         JPanel sidebar = new JPanel();
@@ -177,7 +172,7 @@ public class DashboardVista extends JFrame {
         panelBottom.setOpaque(false);
         panelBottom.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
 
-        btnCerrarSesion = createMenuItemSimpleRed("↩", "Cerrar Sesión");
+        btnCerrarSesion = createMenuItemRed("↩", "Cerrar Sesión");
 
         panelBottom.add(btnCerrarSesion);
 
@@ -188,7 +183,6 @@ public class DashboardVista extends JFrame {
         return sidebar;
     }
 
-    // ========== CONTENT PANEL ==========
 
     private JPanel createContentPanel() {
         JPanel content = new JPanel(new BorderLayout());
@@ -215,7 +209,6 @@ public class DashboardVista extends JFrame {
         return content;
     }
 
-    // ========== HELPERS UI ==========
 
     private JButton createMenuItem(String icono, String texto, String badge, boolean activo) {
         JButton btn = new JButton();
@@ -288,56 +281,7 @@ public class DashboardVista extends JFrame {
         return btn;
     }
 
-    private JButton createMenuItemSimple(String icono, String texto) {
-        JButton btn = new JButton();
-        btn.setLayout(new BorderLayout());
-        btn.setFont(new Font(FlatRobotoFont.FAMILY, Font.PLAIN, 13));
-        btn.setForeground(new Color(148, 163, 184));
-        btn.setFocusPainted(false);
-        btn.setBorderPainted(false);
-        btn.setContentAreaFilled(false);
-        btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btn.setMaximumSize(new Dimension(Integer.MAX_VALUE, 52));
-        btn.setPreferredSize(new Dimension(0, 52));
-        btn.setBorder(BorderFactory.createEmptyBorder(14, 16, 14, 16));
-
-        JPanel panelTexto = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
-        panelTexto.setOpaque(false);
-
-        JLabel lblIcono = new JLabel(icono);
-        lblIcono.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 20));
-        lblIcono.setForeground(new Color(148, 163, 184));
-
-        JLabel lblTexto = new JLabel(texto);
-        lblTexto.setFont(new Font(FlatRobotoFont.FAMILY, Font.PLAIN, 15));
-        lblTexto.setForeground(new Color(148, 163, 184));
-
-        panelTexto.add(lblIcono);
-        panelTexto.add(lblTexto);
-        btn.add(panelTexto, BorderLayout.WEST);
-
-        // ANIMACIÓN: hover con color
-        btn.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseEntered(MouseEvent e) {
-                btn.setBackground(new Color(51, 65, 85));
-                btn.setOpaque(true);
-                lblIcono.setForeground(new Color(96, 165, 250));
-                lblTexto.setForeground(new Color(96, 165, 250));
-            }
-            @Override
-            public void mouseExited(MouseEvent e) {
-                btn.setOpaque(false);
-                lblIcono.setForeground(new Color(148, 163, 184));
-                lblTexto.setForeground(new Color(148, 163, 184));
-                btn.repaint();
-            }
-        });
-
-        return btn;
-    }
-
-    private JButton createMenuItemSimpleRed(String icono, String texto) {
+    private JButton createMenuItemRed(String icono, String texto) {
         JButton btn = new JButton();
         btn.setLayout(new BorderLayout());
         btn.setFont(new Font(FlatRobotoFont.FAMILY, Font.PLAIN, 13));
@@ -386,21 +330,11 @@ public class DashboardVista extends JFrame {
         return btn;
     }
 
-    // ========== CAMBIO DE PANEL (CardLayout) ==========
-
     public void mostrarPanel(String nombrePanel) {
         if (cardLayout != null && panelCards != null) {
             cardLayout.show(panelCards, nombrePanel);
         }
     }
-
-    public String getPanelActual() {
-        // Retorna el nombre del panel visible
-        // Esto se puede mejorar con una variable de estado
-        return "RECIBIDOS"; // Simplificado
-    }
-
-    // ========== MÉTODOS PÚBLICOS - SOLO int y String (MVC) ==========
 
     public void setNombreUsuario(String nombre) {
         lblNombreUsuario.setText(nombre);
@@ -978,6 +912,63 @@ public class DashboardVista extends JFrame {
         scroll.setOpaque(false);
 
         dialog.add(scroll);
+        dialog.setVisible(true);
+    }
+    
+    public void mostrarDetalleLog(String fecha, String descripcion) {
+        JDialog dialog = new JDialog(this, "Detalle del Log", false);
+        dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+        dialog.setSize(600, 450);
+        dialog.setLocationRelativeTo(this);
+
+        JPanel panelMain = new JPanel(new MigLayout("fill, insets 32", "[fill]", "[]20[]5[fill, grow]"));
+        panelMain.setOpaque(true);
+        panelMain.setBackground(new Color(15, 23, 42));
+
+        // ===== HEADER =====
+        JPanel panelHeader = new JPanel(new MigLayout("insets 0", "[fill]", "[]4[]"));
+        panelHeader.setOpaque(false);
+
+        JLabel lblTitulo = new JLabel("📋 Detalle del Log");
+        lblTitulo.setFont(new Font(FlatRobotoFont.FAMILY, Font.BOLD, 24));
+        lblTitulo.setForeground(new Color(248, 250, 252));
+
+        JLabel lblSubtitulo = new JLabel("Registro de actividad del sistema");
+        lblSubtitulo.setFont(new Font(FlatRobotoFont.FAMILY, Font.PLAIN, 14));
+        lblSubtitulo.setForeground(new Color(148, 163, 184));
+
+        panelHeader.add(lblTitulo, "wrap");
+        panelHeader.add(lblSubtitulo);
+
+        // ===== INFO CARD: FECHA =====
+        JPanel panelFecha = new InfoCard("Fecha y Hora", fecha, new Color(59, 130, 246));
+
+        // ===== DESCRIPCIÓN =====
+        JLabel lblDescripcionTitulo = new JLabel("📝 Descripción");
+        lblDescripcionTitulo.setFont(new Font(FlatRobotoFont.FAMILY, Font.BOLD, 14));
+        lblDescripcionTitulo.setForeground(new Color(248, 250, 252));
+
+        JTextArea txtDescripcion = new JTextArea(descripcion);
+        txtDescripcion.setFont(new Font(FlatRobotoFont.FAMILY, Font.PLAIN, 13));
+        txtDescripcion.setForeground(new Color(203, 213, 225));
+        txtDescripcion.setBackground(new Color(30, 41, 59));
+        txtDescripcion.setLineWrap(true);
+        txtDescripcion.setWrapStyleWord(true);
+        txtDescripcion.setEditable(false);
+        txtDescripcion.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+
+        JScrollPane scrollDescripcion = new JScrollPane(txtDescripcion);
+        scrollDescripcion.setBorder(BorderFactory.createEmptyBorder());
+        scrollDescripcion.getViewport().setBackground(new Color(30, 41, 59));
+        scrollDescripcion.setOpaque(false);
+
+        // ===== ASSEMBLY =====
+        panelMain.add(panelHeader, "wrap, growx");
+        panelMain.add(panelFecha, "wrap, growx");
+        panelMain.add(lblDescripcionTitulo, "wrap, growx 0, aligny top");
+        panelMain.add(scrollDescripcion, "grow");
+
+        dialog.add(panelMain);
         dialog.setVisible(true);
     }
     

@@ -4,11 +4,8 @@
  */
 package Vista;
 
-import com.formdev.flatlaf.FlatClientProperties;
 import com.formdev.flatlaf.fonts.roboto.FlatRobotoFont;
 import java.awt.Color;
-import java.awt.Component;
-import java.awt.Dimension;
 import java.awt.Font;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -17,10 +14,7 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
-import javax.swing.SwingConstants;
-import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
-import javax.swing.table.JTableHeader;
 import net.miginfocom.swing.MigLayout;
 
 /**
@@ -40,23 +34,19 @@ public class PanelOficioEnviado extends PanelConTablaPaginada {
 
         // Header
         
-        JPanel panelHeader = new JPanel(new MigLayout("insets 0", "[fill] 20 [fill]", "[fill]"));
+        JPanel panelHeader = new JPanel(new MigLayout("insets 0", "[fill] 20 [fill]", "[center]"));
         panelHeader.setOpaque(false);
 
-        JLabel lblTitulo = new JLabel("Bandeja de Salida");
-        lblTitulo.setFont(new Font(FlatRobotoFont.FAMILY, Font.BOLD, 24));
-        lblTitulo.setForeground(new Color(248, 250, 252));
+        JLabel lblTitulo = new LabelForm ("Bandeja de Salida", true);
 
-        JLabel lblSubtitulo = new JLabel("Comunicaciones oficiales enviadas por tu dependencia");
-        lblSubtitulo.setFont(new Font(FlatRobotoFont.FAMILY, Font.PLAIN, 12));
-        lblSubtitulo.setForeground(new Color(148, 163, 184));
+        JLabel lblSubtitulo = new LabelSubtitulo ("Comunicaciones oficiales enviadas por tu dependencia");
 
         JPanel panelTitulo = new JPanel(new MigLayout("insets 0", "[fill]", "[]3[]"));
         panelTitulo.setOpaque(false);
         panelTitulo.add(lblTitulo, "wrap");
         panelTitulo.add(lblSubtitulo);
         
-        JPanel panelAcciones = new JPanel(new MigLayout("insets 0, gap 10", "[]10[]10[]", "[fill]"));
+        JPanel panelAcciones = new JPanel(new MigLayout("insets 0, gap 10", "[]10[]", "[center]"));
         panelAcciones.setOpaque(false);
         
         txtBuscar.setPlaceHolder ("Buscar por N° de Control o Asunto...");

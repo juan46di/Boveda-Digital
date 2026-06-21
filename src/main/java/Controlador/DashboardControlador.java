@@ -35,17 +35,14 @@ public class DashboardControlador {
     private DateTimeFormatter formatoFecha = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
     private DashboardVista vista;
     private DashboardModelo modelo;
-    private int totalItemsRecibidos;
-    private int totalItemsEnviados;
     
     public DashboardControlador (DashboardVista vista, DashboardModelo modelo) {
         this.vista = vista;
         this.modelo = modelo;
-        totalItemsRecibidos = 0;
-        totalItemsEnviados = 0;
         vista.setVisible (true);
         
         vista.setAccionCerrarSesion(() -> {
+            modelo.registrarLog("Usuario " + modelo.getUsuarioActual().getUserId() + " cerró sesión");
             LoginVista viewLogin = new LoginVista ();
             LoginModelo modeloLogin = new LoginModelo (modelo.getSecure(), modelo.getModule(), modelo.getRed());
             vista.dispose ();
@@ -77,15 +74,13 @@ public class DashboardControlador {
         
         vista.getPanelEnviados().setAccionElegirTabla(() -> {
             abrirDetalleOficioEnviado (Integer.parseInt(vista.getPanelEnviados().getSeleccionadoTabla()));
+            modelo.registrarLog("Usuario " + modelo.getUsuarioActual().getUserId() + " revisó el oficio con id: " + vista.getPanelEnviados().getSeleccionadoTabla ());
             actualizarBandejaSalida ();
         });
         
         Runnable accionNuevoOficio = () -> {
-            System.out.println ("HOLA LLEGUE AQUI");
             modelo.reiniciarArchivos ();
-            System.out.println ("Pasando a reiniciar los campso de nuevo oficio");
             vista.reiniciarNuevoOficio ();
-            System.out.println ("Mostrando panel");
             vista.mostrarPanel("NUEVO_OFICIO");
         };
         
@@ -154,7 +149,7 @@ public class DashboardControlador {
         
         vista.getPanelNuevoOficio().setAccionEnviar(() -> {
             Oficio oficio = new Oficio ();
-            oficio.setUserIdRemitente (modelo.getUsuarioActual().getUserid());
+            oficio.setUserIdRemitente (modelo.getUsuarioActual().getUserId());
             oficio.setAsunto (vista.getPanelNuevoOficio().getAsunto());
             oficio.setCuerpo (vista.getPanelNuevoOficio().getCuerpo());
             oficio.setIdDependenciaDestino(vista.getPanelNuevoOficio().getIdDependencia());
@@ -171,6 +166,7 @@ public class DashboardControlador {
                 oficio.getAdjuntos().add (new Documento (f.getName (), f.getAbsolutePath()));
             modelo.getRed().enrutarOficio (oficio);
             vista.mostrarExito("Oficio enviado exitosamente!", "El oficio se ha enviado de manera correcta y cifrada!");
+            modelo.registrarLog("Usuario " + modelo.getUsuarioActual().getUserId() + " envía oficio, con id: " + oficio.getId ());
             actualizarBandejaEntrada ();
             vista.mostrarPanel ("RECIBIDOS");
         });
@@ -194,13 +190,18 @@ public class DashboardControlador {
                 vista.getPanelAgregarUsuario().agregarDependencia (deps);
             
             vista.getPanelGestionUsuarios().setAccionElegirTabla(() -> {
+                if (modelo.getUsuarioActual().getUserId().equals (vista.getPanelGestionUsuarios().getSeleccionadoTabla())) {
+                    vista.mostrarError ("Error", "No puedes eliminarte a ti mismo.");
+                    return;
+                }
                 TwoFAVista vista2FA = new TwoFAVista ();
                 vista2FA.setTextoVolver ("Volver a gestión de usuarios.");
                 vista2FA.setAccionVolver (() -> vista2FA.dispose ());
                 
                 vista2FA.setAccionVerificar(() -> {
-                    if (modelo.getModule().verificar2FA(modelo.getUsBase().buscarSecret(modelo.getUsuarioActual().getUserid()), vista2FA.getCodigo())) {
+                    if (modelo.getModule().verificar2FA(modelo.getUsBase().buscarSecret(modelo.getUsuarioActual().getUserId()), vista2FA.getCodigo())) {
                         vista2FA.dispose ();
+                        modelo.registrarLog("Usuario " + modelo.getUsuarioActual().getUserId() + " eliminó al usuario con id: " + vista.getPanelGestionUsuarios().getSeleccionadoTabla ());
                         modelo.getModule ().eliminarUsuario (vista.getPanelGestionUsuarios().getSeleccionadoTabla());
                         vista.getPanelGestionUsuarios().eliminarFilaSeleccionada();
                         vista.mostrarExito("Estado eliminación", "¡Usuario eliminado exitosamente!");
@@ -230,6 +231,11 @@ public class DashboardControlador {
                     vista.mostrarError ("Error en campos", "El id de usuario no puede estar vacío");
                     return;
                 }
+                
+                if (modelo.getUsBase().buscarUsuario (userId) != null) {
+                    vista.mostrarError ("Error en campos", "El id de usuario que ingresó ya existe, ingrese otro.");
+                    return;
+                }
 
                 if (modelo.getSecure().validarPassword (password) != null) {
                     vista.mostrarError ("Error en campos", modelo.getSecure().validarPassword (password));
@@ -241,15 +247,15 @@ public class DashboardControlador {
                 vista2FA.setAccionVolver (() -> vista2FA.dispose ());
                 
                 vista2FA.setAccionVerificar(() -> {
-                    if (modelo.getModule().verificar2FA(modelo.getUsBase().buscarSecret(modelo.getUsuarioActual().getUserid()), vista2FA.getCodigo())) {
+                    if (modelo.getModule().verificar2FA(modelo.getUsBase().buscarSecret(modelo.getUsuarioActual().getUserId()), vista2FA.getCodigo())) {
 
                         vista.getPanelAgregarUsuario().setImagenQR(modelo.getModule().registrarUsuario (userId, nombre, idDependencia, password, vista.getPanelAgregarUsuario().getTipoUsuario()));
                         vista.getPanelAgregarUsuario().setEdicion (false);
                         
                         vista2FA.dispose ();
-                        
+                        modelo.registrarLog("Usuario " + modelo.getUsuarioActual().getUserId() + " agregó al usuario con id: " + vista.getPanelAgregarUsuario().getUserId());
                         vista.mostrarExito("Estado registro", "¡Usuario agregado exitosamente!");
-                        vista.mostrarWarn("Cuidado", "Antes de cambiar de panel recuerde scanear el qr con el código 2FA, ¡¡si no lo hace perderá el acceso!!");
+                        vista.mostrarWarn("Cuidado", "Antes de cambiar de panel recuerde scanear el qr del código 2FA. ¡Si no lo hace perderá el acceso a la cuenta!");
                     }
                     else vista2FA.mostrarError ("Código 2FA inválido.");
                 });
@@ -276,6 +282,11 @@ public class DashboardControlador {
                 actualizarLogs ();
                 vista.mostrarPanel("LOGS");
             });
+            
+            vista.getPanelRevisionDeLogs().setAccionElegirTabla (() -> {
+                abrirDetalleLog ();
+                actualizarLogs();
+            });
         }
         else {
             vista.setGestionUsuariosState (false);
@@ -283,7 +294,7 @@ public class DashboardControlador {
         }
     }
     
-    private void actualizarLogs() {
+    public void actualizarLogs() {
         vista.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
 
         // SwingWorker<Resultado, DatosIntermedios>
@@ -318,6 +329,7 @@ public class DashboardControlador {
                     System.err.println("Error al procesar recibidos en segundo plano: " + e.getMessage());
                 } finally {
                     vista.setCursor(Cursor.getDefaultCursor());
+                    vista.getPanelRevisionDeLogs().actualizarPaginacion(modelo.getTotalLogs());
                 }
             }
         };
@@ -337,7 +349,7 @@ public class DashboardControlador {
                 String[][] datosTabla = new String[usuarios.size()][4];
                 for (int i = 0; i < usuarios.size(); i++) {
                     Usuario us = usuarios.get(i);
-                    datosTabla[i][0] = us.getUserid();
+                    datosTabla[i][0] = us.getUserId();
                     datosTabla[i][1] = us.getNombre();
                     datosTabla[i][2] = us.getDependencia ().getDireccion ();
                     String tipo = "Operativo";
@@ -415,14 +427,14 @@ public class DashboardControlador {
 
                     // NOTA: Para aprovechar tu paginación, lo ideal es cargar solo el subconjunto de la página actual.
                     // Por ahora, cargamos los datos de manera limpia y asíncrona:
-                    if (oficios.size() != totalItemsRecibidos) {
-                        int diff = oficios.size() - totalItemsRecibidos;
-                        totalItemsRecibidos = oficios.size();
-                        for (int i = totalItemsRecibidos - diff; i < totalItemsRecibidos; i++) {
+                    if (oficios.size() != modelo.getTotalRecibidos()) {
+                        int diff = oficios.size() - modelo.getTotalRecibidos();
+                        modelo.setTotalRecibidos(oficios.size());
+                        for (int i = modelo.getTotalRecibidos() - diff; i < modelo.getTotalRecibidos(); i++) {
                             vista.getPanelRecibidos().agregarFilaTabla (datosTabla[i]);
                         }
-                        vista.getPanelRecibidos().setTotal (totalItemsRecibidos);
-                        vista.getPanelRecibidos().actualizarPaginacion(totalItemsRecibidos);
+                        vista.getPanelRecibidos().setTotal (modelo.getTotalRecibidos());
+                        vista.getPanelRecibidos().actualizarPaginacion(modelo.getTotalRecibidos());
                     }
                 } catch (Exception e) {
                     System.err.println("Error al procesar recibidos en segundo plano: " + e.getMessage());
@@ -461,13 +473,13 @@ public class DashboardControlador {
                 try {
                     String[][] datosTabla = get();
                     List<Oficio> oficios = modelo.getListaOficiosEnviados();
-                    if (oficios.size() == totalItemsEnviados) return;
-                    int diff = oficios.size () - totalItemsEnviados;
-                    totalItemsEnviados = oficios.size ();
-                    for (int i = totalItemsEnviados - diff; i < totalItemsEnviados; i ++)
+                    if (oficios.size() == modelo.getTotalEnviados()) return;
+                    int diff = oficios.size () - modelo.getTotalEnviados();
+                    modelo.setTotalEnviados(oficios.size ());
+                    for (int i = modelo.getTotalEnviados() - diff; i < modelo.getTotalEnviados(); i ++)
                         vista.getPanelEnviados().agregarFilaTabla (datosTabla [i]);
-                    vista.getPanelRecibidos().setEnviados(totalItemsEnviados);
-                    vista.getPanelEnviados().actualizarPaginacion (totalItemsEnviados);
+                    vista.getPanelRecibidos().setEnviados(modelo.getTotalEnviados());
+                    vista.getPanelEnviados().actualizarPaginacion (modelo.getTotalEnviados());
                 }
                 catch (Exception e) {
                     System.err.println("Error al procesar recibidos en segundo plano: " + e.getMessage());
@@ -572,14 +584,20 @@ public class DashboardControlador {
             vista.mostrarDetalleOficio (String.valueOf (oficio.getId ()), oficio.getUserIdRemitente(), oficio.getAsunto (), fechaRecepcion, fechaEmision, estado, oficio.getCuerpo(),
                 modelo.getUsuarioActual().getDependencia().getDireccion(), adjuntos, adjuntosAccionDescargar, adjuntosAccionVer, verFirmasAccion);
         else {
+            final int idOficio = oficio.getId ();
             Runnable firmarAccion = () -> {
+                if (modelo.existeFirma (idOficio)) {
+                    vista.mostrarWarn ("Error", "No puedes firmar un documento que ya firmaste.");
+                    return;
+                }
+                vista.mostrarExito("Atención", "Para poder firmar el documento te debes verificar con tu código 2FA");
                 TwoFAVista vista2FA = new TwoFAVista ();
                 vista2FA.setTextoVolver ("Volver a información de oficio.");
                 vista2FA.setAccionVolver (() -> vista2FA.dispose ());
                 vista2FA.setAccionVerificar(() -> {
-                    if (modelo.getModule().verificar2FA(modelo.getUsBase().buscarSecret(modelo.getUsuarioActual().getUserid()), vista2FA.getCodigo())) {
+                    if (modelo.getModule().verificar2FA(modelo.getUsBase().buscarSecret(modelo.getUsuarioActual().getUserId()), vista2FA.getCodigo())) {
                         vista2FA.dispose ();
-                        modelo.getRed().agregarFirma (id, modelo.getUsuarioActual().getUserid());
+                        modelo.getRed().agregarFirma (id, modelo.getUsuarioActual().getUserId());
                         vista.mostrarExito("Firma estado", "¡Firma agregada exitosamente!");
                     }
                     else vista2FA.mostrarError ("Código 2FA inválido.");
@@ -681,5 +699,15 @@ public class DashboardControlador {
         System.out.println ("Datos de oficio cargado!");
         vista.mostrarDetalleOficioEnviado (String.valueOf (oficio.getId ()), oficio.getAsunto (), oficio.getCuerpo (), modelo.getDependencias().get(oficio.getIdDependenciaDestino()),
                 oficio.getDestinatarios(), oficio.getFechaEnvio().format (formatoFecha), adjuntos, adjuntosAccionDescargar, adjuntosAccionVer, verFirmasAccion);
+    }
+
+    private void abrirDetalleLog() {
+        List<String> log = null;
+        
+        for (List<String> temp : modelo.getLogs()) if (vista.getPanelRevisionDeLogs().getSeleccionadoTabla().equals (temp.get (0))) {
+            log = temp;
+            break;
+        }
+        vista.mostrarDetalleLog(log.get (1), log.get (2));
     }
 }

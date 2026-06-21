@@ -21,12 +21,10 @@ import java.util.ArrayList;
  */
 public class VisorPDFSwing extends JFrame {
 
-    private final String rutaArchivoPDF;
     private JPanel panelPaginas;
     private JScrollPane scrollPane;
 
     public VisorPDFSwing(String rutaArchivoPDF) {
-        this.rutaArchivoPDF = rutaArchivoPDF;
         
         setTitle("Visor de PDF Integrado");
         setSize(800, 900);
@@ -35,7 +33,7 @@ public class VisorPDFSwing extends JFrame {
         setLocationRelativeTo(null);
 
         initUI();
-        cargarPDFDeFondo(); // <- Aquí ocurre la magia asíncrona
+        cargarPDFDeFondo(rutaArchivoPDF);
     }
 
     private void initUI() {
@@ -58,7 +56,7 @@ public class VisorPDFSwing extends JFrame {
         add(scrollPane);
     }
 
-    private void cargarPDFDeFondo() {
+    private void cargarPDFDeFondo(String rutaArchivoPDF) {
         // Creamos un hilo secundario puro para no congelar la interfaz gráfica
         Thread hiloCarga = new Thread(() -> {
             List<ImageIcon> paginasRenderizadas = new ArrayList<>();

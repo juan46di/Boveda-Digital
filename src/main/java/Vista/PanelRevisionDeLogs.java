@@ -6,17 +6,13 @@ package Vista;
 
 import javax.swing.JPanel;
 
-import com.formdev.flatlaf.FlatClientProperties;
 import com.formdev.flatlaf.fonts.roboto.FlatRobotoFont;
 import net.miginfocom.swing.MigLayout;
 
 import javax.swing.*;
-import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.JTableHeader;
 import java.awt.*;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
 
 /**
  * Vista MVC para la visualización y auditoría técnica de los logs de la Bóveda Digital.
@@ -31,7 +27,7 @@ public class PanelRevisionDeLogs extends PanelConTablaPaginada {
     }
 
     private void initComponents() {
-        setLayout(new MigLayout("fill, insets 24", "[fill]", "[]16[]20[]14[fill]14[]"));
+        setLayout(new MigLayout("fill, insets 24", "[fill]", "[] 16 [fill, grow] 14 []"));
         setOpaque(true);
         setBackground(new Color(15, 23, 42)); // #0F172A
 
@@ -41,7 +37,7 @@ public class PanelRevisionDeLogs extends PanelConTablaPaginada {
 
         JLabel lblTitulo = new LabelForm ("Auditoría de Logs", true);
 
-        JLabel lblSubtitulo = new LabelForm ("Doble click sobre una fila para ver el cuerpo detallado de la traza", false);
+        JLabel lblSubtitulo = new LabelSubtitulo ("Doble click sobre una fila para ver el cuerpo detallado de la traza");
 
         JPanel panelTitulo = new JPanel(new MigLayout("insets 0", "[fill]", "[]3[]"));
         panelTitulo.setOpaque(false);
@@ -70,14 +66,13 @@ public class PanelRevisionDeLogs extends PanelConTablaPaginada {
         scrollPane.getViewport().setBackground(new Color(15, 23, 42));
 
         add(panelHeader, "growx, wrap");
-        add(Box.createGlue(), "wrap");
         add(scrollPane, "grow, wrap");
         add (panelFooter, "growx");
     }
     
     @Override
     public DefaultTableModel crearModel () {
-        String[] columnas = {"ID", "FECHA EVENTO", "Descripción"};
+        String[] columnas = {"ID", "FECHA EVENTO", "DESCRIPCIÓN"};
         DefaultTableModel model = new DefaultTableModel(columnas, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {

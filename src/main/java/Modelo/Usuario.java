@@ -37,7 +37,7 @@ public abstract class Usuario {
         return dependencia;
     }
     
-    public String getUserid() {
+    public String getUserId() {
         return userid;
     }
     

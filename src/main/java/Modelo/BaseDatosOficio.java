@@ -309,4 +309,26 @@ public class BaseDatosOficio extends BaseDatos {
         
         return listaFirmas;
     }
+    
+    public boolean existeFirma (int oficioId, String userIdFirmante) {
+        String sql = "SELECT COUNT(1) FROM firmas_oficios WHERE oficio_id = ? AND user_id_firmante = ?";
+
+        try (Connection conn = conectar(); 
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+
+            pstmt.setInt(1, oficioId);
+            pstmt.setString(2, userIdFirmante);
+
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) {
+                    // Si el conteo es mayor a 0, significa que el usuario ya firmó ese oficio
+                    return rs.getInt(1) > 0;
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("Error al verificar existencia de firma: " + e.getMessage());
+        }
+
+        return false;
+    }
 }
