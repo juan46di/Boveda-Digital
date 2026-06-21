@@ -42,7 +42,7 @@ public class PanelOficioRecibido extends PanelConTablaPaginada{
     
     public PanelOficioRecibido () {
         super ();
-        itemsPorPagina = 7;
+        itemsPorPagina = 5;
         setLayout (new MigLayout("fill, insets 24", "[fill]", "[]16[]20[]14[fill]14[]"));
         setOpaque(true);
         setBackground(new Color(15, 23, 42));

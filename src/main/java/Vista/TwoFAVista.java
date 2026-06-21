@@ -31,7 +31,7 @@ public class TwoFAVista extends JFrame {
 
     private void initComponents() {
         setTitle("Verificación de Seguridad");
-        setSize(440, 520);
+        setSize(500, 600);
         setLocationRelativeTo(null);
         setResizable(false);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
@@ -84,8 +84,8 @@ public class TwoFAVista extends JFrame {
             }
         };
         panelForm.setOpaque(false);
-        panelForm.setPreferredSize(new Dimension(380, 440));
-        panelForm.setMinimumSize(new Dimension(380, 440));
+        panelForm.setPreferredSize(new Dimension(440, 520));
+        panelForm.setMinimumSize(new Dimension(440, 520));
 
         // Logo SVG
         JLabel lblLogo = new JLabel();

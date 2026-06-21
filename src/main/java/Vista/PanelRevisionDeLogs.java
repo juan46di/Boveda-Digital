@@ -72,6 +72,7 @@ public class PanelRevisionDeLogs extends PanelConTablaPaginada {
         add(panelHeader, "growx, wrap");
         add(Box.createGlue(), "wrap");
         add(scrollPane, "grow, wrap");
+        add (panelFooter, "growx");
     }
     
     @Override

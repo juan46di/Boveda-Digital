@@ -33,7 +33,7 @@ public class PanelOficioEnviado extends PanelConTablaPaginada {
     
     public PanelOficioEnviado () {
         super ();
-        itemsPorPagina = 11;
+        itemsPorPagina = 10;
         setLayout (new MigLayout("fill, insets 24", "[fill]", "[] 16 [fill, grow] 14 []"));
         setOpaque(true);
         setBackground(new Color(15, 23, 42));

@@ -139,14 +139,16 @@ public class DashboardControlador {
                 archivosSeleccionados.add(archivo);
                 
                 List <String> a = new ArrayList<>();
+                List<Runnable> acciones = new ArrayList<>();
 
                 for (int i = 0; i < archivosSeleccionados.size (); i ++) {
                     java.io.File f = archivosSeleccionados.get (i);
                     a.add (i, f.getName() + "\t - \t" + f.length ());
+                    acciones.add (() -> archivosSeleccionados.remove(f));
                 }
                 
                 //Actualizar vista
-                vista.getPanelNuevoOficio().actualizarListaVisual(a, archivosSeleccionados.stream().mapToLong(java.io.File::length).sum(), () -> archivosSeleccionados.remove(archivo));
+                vista.getPanelNuevoOficio().actualizarListaVisual(a, archivosSeleccionados.stream().mapToLong(java.io.File::length).sum(), acciones);
             }
         });
         

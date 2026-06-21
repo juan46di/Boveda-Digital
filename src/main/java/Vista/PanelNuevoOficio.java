@@ -79,7 +79,7 @@ public class PanelNuevoOficio extends JPanel {
 
         // ===== FORMULARIO =====
         // Layout corregido: sin columna fija de 120, todo alineado a la izquierda
-        JPanel panelForm = new JPanel(new MigLayout("fillx, insets 20, gap 10 14", "[fill]", ""));
+        JPanel panelForm = new JPanel(new MigLayout("fillx, insets 15, gap 5 7", "[fill]", ""));
         panelForm.setOpaque(true);
         panelForm.setBackground(new Color(30, 41, 59));
         panelForm.putClientProperty(FlatClientProperties.STYLE, "arc: 14");
@@ -129,15 +129,13 @@ public class PanelNuevoOficio extends JPanel {
 
         // Scroll con altura fija, ancho automático (3 columnas visibles)
         JScrollPane scrollChecks = new JScrollPane(panelCheckboxes);
-        scrollChecks.setPreferredSize(new Dimension(0, 80));
+        scrollChecks.setPreferredSize(new Dimension(0, 120));
         scrollChecks.setBorder(BorderFactory.createEmptyBorder());
         scrollChecks.getViewport().setBackground(new Color(15, 23, 42));
         scrollChecks.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         scrollChecks.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
 
         JLabel lblInfoUsuarios = new LabelSubtitulo ("ⓘ Marque 'Todos' para enviar a toda la dependencia, o seleccione individuales.");
-        //lblInfoUsuarios.setFont(new Font(FlatRobotoFont.FAMILY, Font.ITALIC, 11));
-        //lblInfoUsuarios.setForeground(new Color(100, 116, 139));
 
         panelUsuarios.add(chkTodos, "wrap");
         panelUsuarios.add(lblInfoUsuarios, "wrap");
@@ -202,7 +200,7 @@ public class PanelNuevoOficio extends JPanel {
         panelForm.add(panelUsuarios, "growx, wrap");
 
         panelForm.add(lblCuerpo, "wrap");
-        panelForm.add(scrollCuerpo, "grow, h 120!, wrap");
+        panelForm.add(scrollCuerpo, "grow, h 60!, wrap");
 
         panelForm.add(lblAdjuntos, "wrap");
         panelForm.add(panelAdjuntos, "growx, wrap 0");
@@ -228,7 +226,7 @@ public class PanelNuevoOficio extends JPanel {
         double mb = tamanoBytes / (1024.0 * 1024.0);
         String tamanoStr = String.format("%.2f MB", mb);
 
-        JPanel item = new JPanel(new MigLayout("insets 8 12, gap 10", "[24][fill][]10[]", "[fill]")) {
+        JPanel item = new JPanel(new MigLayout("insets 4 6, gap 10", "[24][fill][]10[]", "[fill]")) {
             @Override
             protected void paintComponent(Graphics g) {
                 super.paintComponent(g);
@@ -242,11 +240,11 @@ public class PanelNuevoOficio extends JPanel {
         item.setOpaque(false);
         item.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
 
-        JLabel lblIcono = new JLabel("📄📁📁📁📁📁📁📁📁📁📁📁");
+        JLabel lblIcono = new JLabel("📄");
         lblIcono.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 16));
 
-        String nombreMostrar = nombreArchivo.length() > 30
-            ? nombreArchivo.substring(0, 27) + "..."
+        String nombreMostrar = nombreArchivo.length() > 15
+            ? nombreArchivo.substring(0, 12) + "..."
             : nombreArchivo;
         JLabel lblNombre = new JLabel(nombreMostrar);
         lblNombre.setFont(new Font(FlatRobotoFont.FAMILY, Font.PLAIN, 12));
@@ -285,28 +283,20 @@ public class PanelNuevoOficio extends JPanel {
         return item;
     }
     
-    public void actualizarListaVisual (List<String> archivosSeleccionados, long total, Runnable accion) {
+    public void actualizarListaVisual (List<String> archivosSeleccionados, long total, List<Runnable> acciones) {
         panelListaAdjuntos.removeAll();
         for (int i = 0; i < archivosSeleccionados.size(); i++) {
             final int index = i;
             String f = archivosSeleccionados.get (i);
+            Runnable accion = acciones.get (i);
             JPanel item = crearItemArchivo(f.split ("\t - \t") [0], Long.parseLong(f.split ("\t - \t") [1]), () -> {
                 archivosSeleccionados.remove(index);
-                // Reconstruir lista visual
-                panelListaAdjuntos.removeAll();
-                for (String archivo : archivosSeleccionados) {
-                    panelListaAdjuntos.add(crearItemArchivo(archivo.split ("\t - \t") [0], Long.parseLong(archivo.split ("\t - \t") [1]), () -> {}), "wrap");
-                }
-                panelListaAdjuntos.revalidate();
-                panelListaAdjuntos.repaint();
-
-                // Actualizar contador
-                lblContadorArchivos.setText(String.format("%d/3 archivos · %.2f/15 MB",
-                    archivosSeleccionados.size(), total / (1024.0 * 1024.0)));
-                btnAdjuntar.setEnabled(archivosSeleccionados.size() < 3);
+                acciones.remove (index);
                 accion.run ();
+                
+                actualizarListaVisual (archivosSeleccionados, total - Long.parseLong(f.split ("\t - \t") [1]), acciones);
             });
-            panelListaAdjuntos.add(item, "wrap");
+            panelListaAdjuntos.add(item, "");
         }
         panelListaAdjuntos.revalidate();
         panelListaAdjuntos.repaint();

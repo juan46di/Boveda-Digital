@@ -32,7 +32,7 @@ public class LoginVista extends JFrame {
     private void initComponents() {
         setTitle("Sistema de Acceso");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(420, 580);
+        setSize(420, 655);
         setLocationRelativeTo(null);
         setResizable(false);
 
@@ -84,8 +84,8 @@ public class LoginVista extends JFrame {
             }
         };
         panelForm.setOpaque(false);
-        panelForm.setPreferredSize(new Dimension(360, 500)); // Más alto para que todo quepa
-        panelForm.setMinimumSize(new Dimension(360, 500));
+        panelForm.setPreferredSize(new Dimension(360, 575)); // Más alto para que todo quepa
+        panelForm.setMinimumSize(new Dimension(360, 575));
 
         // Logo SVG
         JLabel lblLogo = new JLabel();
@@ -172,10 +172,10 @@ public class LoginVista extends JFrame {
             setForeground(new Color(148, 163, 184)); 
             setFont(new Font(FlatRobotoFont.FAMILY, Font.PLAIN, 12)); 
         }}, "wrap, gaptop 5");
-        panelForm.add(txtPassword,  "h 44, growx, wrap, gapbottom 12");
+        panelForm.add(txtPassword,  "h 44, growx, wrap, gapbottom 16");
         
         // Error con altura mínima pero que no aplasta
-        panelForm.add(panelError,   "growx, wrap, gapbottom 12");
+        panelForm.add(panelError,   "growx, wrap");
         
         panelForm.add(btnIngresar,  "h 48, growx, wrap");
 

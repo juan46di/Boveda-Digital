@@ -59,7 +59,7 @@ public class PanelAgregarUsuario extends JPanel {
         panelHeader.add(panelTitulo, "align left");
 
         // ===== FORMULARIO PRINCIPAL (Dividido en dos bloques usando MigLayout) =====
-        JPanel panelForm = new JPanel(new MigLayout("fill, insets 24, gap 20 14", "[grow, fill]10[300!]", "[fill]"));
+        JPanel panelForm = new JPanel(new MigLayout("fill, insets 24, gap 20 14", "[grow, fill]10[grow, fill]", "[fill]"));
         panelForm.setOpaque(true);
         panelForm.setBackground(new Color(30, 41, 59)); // #1E293B
         panelForm.putClientProperty(FlatClientProperties.STYLE, "arc: 14");
@@ -77,7 +77,7 @@ public class PanelAgregarUsuario extends JPanel {
         panelCampos.add(txtUserId, "growx, wrap");
 
         panelCampos.add(new LabelForm ("Contraseña de Acceso *", false), "wrap");
-        panelCampos.add(new LabelForm ("Debe incluir: un número, letra mayúscula y minúscula y un caractér especial (no espacios).", false), "wrap");
+        panelCampos.add(new LabelSubtitulo ("Debe incluir: un número, letra mayúscula y minúscula y un caractér especial (no espacios)."), "wrap");
         txtPassword = new CampoContraseña ("Defina una contraseña (Entre 8 y 20 caracteres)");
         
         panelCampos.add(txtPassword, "growx, wrap");
@@ -126,7 +126,7 @@ public class PanelAgregarUsuario extends JPanel {
         panelBotones.setOpaque(false);
 
         btnVolver = new SecondaryButton("← Volver a Usuarios");
-        btnGuardar = new GradientButton ("💾Registrar Cuenta"); 
+        btnGuardar = new GradientButton ("💾 Registrar Cuenta"); 
         // Nota: Si ya extrajiste la clase GradientButton, reemplázalo aquí por: 
         // btnGuardar = new GradientButton("💾 Registrar Cuenta");
 

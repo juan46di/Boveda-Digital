@@ -61,7 +61,7 @@ public class DashboardVista extends JFrame {
     private void initComponents (String nombre, String dep) {
         setTitle("Bóveda Digital - Panel de Control");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(1280, 800);
+        setSize(1280, 752);
         setLocationRelativeTo(null);
         setMinimumSize(new Dimension(1100, 700));
 
@@ -159,11 +159,11 @@ public class DashboardVista extends JFrame {
         panelMenu.add(btnEnviados);
         panelMenu.add(Box.createRigidArea(new Dimension(0, 6)));
         
-        btnGestionUsuarios = createMenuItem ("⚙️👤", "Gestión de usuarios", "", false);
+        btnGestionUsuarios = createMenuItem ("👤", "Gestión de usuarios", "", false);
         panelMenu.add(btnGestionUsuarios);
         panelMenu.add(Box.createRigidArea(new Dimension(0, 6)));
         
-        btnRevisionDeLogs = createMenuItem ("📜📜📜📜📜📋", "Revisión de logs", "", false);
+        btnRevisionDeLogs = createMenuItem ("📋", "Revisión de logs", "", false);
         panelMenu.add(btnRevisionDeLogs);
 
         panelTop.add(panelLogo);
