@@ -160,8 +160,6 @@ public class PanelNuevoOficio extends JPanel {
         JPanel panelAdjuntos = new JPanel(new MigLayout("insets 0, gap 8", "[fill]", "[]5[]"));
         panelAdjuntos.setOpaque(false);
 
-        JLabel lblRestricciones = new LabelSubtitulo ("Máximo 3 archivos PDF · 15 MB en total");
-
         // Panel de acciones de adjuntos
         JPanel panelAdjuntosActions = new JPanel(new MigLayout("insets 0, gap 10", "[]10[fill]", "[fill]"));
         panelAdjuntosActions.setOpaque(false);
@@ -173,14 +171,14 @@ public class PanelNuevoOficio extends JPanel {
         panelListaAdjuntos.setOpaque(false);
 
         // Contador
-        lblContadorArchivos = new JLabel("0/3 archivos · 0.00/15 MB");
+        lblContadorArchivos = new JLabel("0/2 archivos · 0.00/15 MB");
         lblContadorArchivos.setFont(new Font(FlatRobotoFont.FAMILY, Font.BOLD, 11));
         lblContadorArchivos.setForeground(new Color(100, 116, 139));
 
         panelAdjuntosActions.add(btnAdjuntar, "aligny top");
         panelAdjuntosActions.add(panelListaAdjuntos, "grow");
 
-        panelAdjuntos.add(lblRestricciones, "wrap");
+        panelAdjuntos.add(lblContadorArchivos, "wrap");
         panelAdjuntos.add(panelAdjuntosActions, "grow");
 
         // ===== AGREGAR CAMPOS AL FORMULARIO (sin columna fija de labels) =====
@@ -234,9 +232,6 @@ public class PanelNuevoOficio extends JPanel {
         item.setOpaque(false);
         item.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
 
-        JLabel lblIcono = new JLabel("📄");
-        lblIcono.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 16));
-
         String nombreMostrar = nombreArchivo.length() > 15
             ? nombreArchivo.substring(0, 12) + "..."
             : nombreArchivo;
@@ -269,7 +264,6 @@ public class PanelNuevoOficio extends JPanel {
             }
         });
 
-        item.add(lblIcono, "aligny center");
         item.add(lblNombre, "aligny center");
         item.add(lblTamano, "aligny center");
         item.add(btnEliminar, "aligny center");
@@ -296,7 +290,7 @@ public class PanelNuevoOficio extends JPanel {
         panelListaAdjuntos.repaint();
 
         // Actualizar contador
-        lblContadorArchivos.setText(String.format("%d/3 archivos · %.2f/15 MB",
+        lblContadorArchivos.setText(String.format("%d/2 archivos · %.2f/15 MB",
             archivosSeleccionados.size(), total / (1024.0 * 1024.0)));
 
         // Deshabilitar botón si llegó al límite
@@ -378,6 +372,8 @@ public class PanelNuevoOficio extends JPanel {
     }
     
     public void clear () {
+        panelListaAdjuntos.removeAll();
+        lblContadorArchivos.setText("0/2 archivos · 0.00/15 MB");
         txtAsunto.setText("");
         txtCuerpo.setText("");
         cmbDependenciaDestino.setSelectedIndex(0);

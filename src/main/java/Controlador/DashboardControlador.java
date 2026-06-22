@@ -36,10 +36,17 @@ public class DashboardControlador {
     private DashboardVista vista;
     private DashboardModelo modelo;
     
+    /**
+     * Contrusctor del controlador, inicializa todas las acciones
+     * @param vista
+     * @param modelo 
+     */
     public DashboardControlador (DashboardVista vista, DashboardModelo modelo) {
         this.vista = vista;
         this.modelo = modelo;
         vista.setVisible (true);
+        
+        //Todas las acciones que ocurren en el programa
         
         vista.setAccionCerrarSesion(() -> {
             modelo.registrarLog("Usuario " + modelo.getUsuarioActual().getUserId() + " cerró sesión");
@@ -69,6 +76,7 @@ public class DashboardControlador {
         
         vista.getPanelRecibidos().setAccionElegirTabla(()-> {
             abrirDetalleOficioRecibido (Integer.parseInt(vista.getPanelRecibidos().getSeleccionadoTabla()));
+            modelo.registrarLog("Usuario " + modelo.getUsuarioActual().getUserId() + " revisó el oficio con id: " + vista.getPanelRecibidos().getSeleccionadoTabla ());
             actualizarBandejaEntrada ();
         });
         
@@ -94,7 +102,7 @@ public class DashboardControlador {
         vista.getPanelNuevoOficio().setAccionAdjuntar (() -> {
             List<java.io.File> archivosSeleccionados = modelo.getArchivosSeleccionados();
             long MAX_TAMANO_TOTAL = 15L * 1024 * 1024; // 15 MB
-            int MAX_ARCHIVOS = 3;
+            int MAX_ARCHIVOS = 2;
             if (archivosSeleccionados.size() >= MAX_ARCHIVOS) {
                 vista.mostrarWarn ("Límite alcanzado", "Máximo " + MAX_ARCHIVOS + " archivos permitidos.");
                 return;
@@ -166,10 +174,12 @@ public class DashboardControlador {
                 oficio.getAdjuntos().add (new Documento (f.getName (), f.getAbsolutePath()));
             modelo.getRed().enrutarOficio (oficio);
             vista.mostrarExito("Oficio enviado exitosamente!", "El oficio se ha enviado de manera correcta y cifrada!");
-            modelo.registrarLog("Usuario " + modelo.getUsuarioActual().getUserId() + " envía oficio, con id: " + oficio.getId ());
+            modelo.registrarLog("Usuario " + modelo.getUsuarioActual().getUserId() + " envía oficio con asunto: " + oficio.getAsunto() + ", cuerpo: " + oficio.getCuerpo() + "\n y " + oficio.getAdjuntos().size() + "archivos adjuntos");
             actualizarBandejaEntrada ();
             vista.mostrarPanel ("RECIBIDOS");
         });
+        
+        //Inicialización de componentes
         
         actualizarBandejaEntrada();
         actualizarBandejaSalida();
@@ -223,7 +233,7 @@ public class DashboardControlador {
                 }
 
                 if (nombre.length () <= 2) {
-                    vista.mostrarError ("Error en campos", "El nombre no tener menos de 2 caracteres");
+                    vista.mostrarError ("Error en campos", "El nombre no puede tener menos de 2 caracteres");
                     return;
                 }
 
@@ -232,13 +242,13 @@ public class DashboardControlador {
                     return;
                 }
                 
-                if (modelo.getUsBase().buscarUsuario (userId) != null) {
+                if (modelo.getUsBase().buscarUsuario(userId) != null) {
                     vista.mostrarError ("Error en campos", "El id de usuario que ingresó ya existe, ingrese otro.");
                     return;
                 }
 
                 if (modelo.getSecure().validarPassword (password) != null) {
-                    vista.mostrarError ("Error en campos", modelo.getSecure().validarPassword (password));
+                    vista.mostrarError ("Error en campos", modelo.getSecure().validarPassword(password));
                     return;
                 }
                 vista.mostrarWarn ("Información", "Para completar el registro de usuario ingrese su código 2FA");
@@ -285,6 +295,7 @@ public class DashboardControlador {
             
             vista.getPanelRevisionDeLogs().setAccionElegirTabla (() -> {
                 abrirDetalleLog ();
+                modelo.registrarLog("Usuario " + modelo.getUsuarioActual().getUserId() + " revisó el log con id: " + vista.getPanelRevisionDeLogs().getSeleccionadoTabla ());
                 actualizarLogs();
             });
         }
@@ -293,9 +304,12 @@ public class DashboardControlador {
             vista.setRevisionDeLogsState (false);
         }
     }
-    
+    /**
+     * Revisa en la base de datos si hay logs nuevos o no (comparando la cantidad que hay actualmente)
+     */
     public void actualizarLogs() {
         vista.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        vista.setBtnLogs(false);
 
         // SwingWorker<Resultado, DatosIntermedios>
         SwingWorker<String[][], Void> worker = new SwingWorker<>() {
@@ -330,14 +344,18 @@ public class DashboardControlador {
                 } finally {
                     vista.setCursor(Cursor.getDefaultCursor());
                     vista.getPanelRevisionDeLogs().actualizarPaginacion(modelo.getTotalLogs());
+                    vista.setBtnLogs(true);
                 }
             }
         };
         worker.execute();
     }
-    
+    /**
+     * Revisa en la base de datos si hay usuarios nuevos o no (comparando la cantidad que hay actualmente)
+     */
     public void actualizarUsuarios () {
         vista.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        vista.setBtnUsuarios(false);
 
         // SwingWorker<Resultado, DatosIntermedios>
         SwingWorker<String[][], Void> worker = new SwingWorker<>() {
@@ -376,17 +394,21 @@ public class DashboardControlador {
                     System.err.println("Error al procesar recibidos en segundo plano: " + e.getMessage());
                 } finally {
                     vista.setCursor(Cursor.getDefaultCursor());
-                    
                     vista.getPanelGestionUsuarios().actualizarPaginacion(modelo.getTotalUsuarios());
+                    vista.setBtnUsuarios(true);
                 }
             }
         };
         worker.execute();
     }
-    
+    /**
+     * Revisa en la base de datos si hay oficios recibidos nuevos o no (comparando la cantidad que hay actualmente)
+     */
     public void actualizarBandejaEntrada() {
         // Colocamos un cursor de carga para dar feedback al usuario
         vista.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        vista.setBtnRecibidos(false);
+        vista.getPanelRecibidos().setBtnUpdate(false);
 
         // SwingWorker<Resultado, DatosIntermedios>
         SwingWorker<String[][], Void> worker = new SwingWorker<>() {
@@ -440,14 +462,19 @@ public class DashboardControlador {
                     System.err.println("Error al procesar recibidos en segundo plano: " + e.getMessage());
                 } finally {
                     vista.setCursor(Cursor.getDefaultCursor());
+                    vista.setBtnRecibidos(true);
+                    vista.getPanelRecibidos().setBtnUpdate(true);
                 }
             }
         };
         worker.execute(); // Inicia el hilo asíncrono
     }
-    
+    /**
+     * Revisa en la base de datos si hay oficios enviados nuevos o no (comparando la cantidad que hay actualmente)
+     */
     public void actualizarBandejaSalida () {
-        vista.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        vista.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR)); //Cursor cargando indicando que está buscando nuevos oficios
+        vista.setBtnEnviados(false); //Desactiva el botón para no sobresaturar el método (evitar bugs)
         
         SwingWorker<String[][], Void> worker = new SwingWorker<>() {
             @Override
@@ -485,12 +512,18 @@ public class DashboardControlador {
                     System.err.println("Error al procesar recibidos en segundo plano: " + e.getMessage());
                 } finally {
                     vista.setCursor(Cursor.getDefaultCursor());
+                    vista.setBtnEnviados(true);
                 }
             }
         };
         worker.execute();
+        //Usamos un worker para evitar congelar el programa principal (Igual en todos los de antes)
     }
 
+    /**
+     * Muestra en pantalla una ventana con el detalle de un oficio seleccionado (Desde la vista de quien recibe)
+     * @param id El id del oficio que se quiere mostrar
+     */
     private void abrirDetalleOficioRecibido(int id) {
         Oficio oficio = null;
         for (Oficio of : modelo.getListaOficiosRecibidos()) {
@@ -613,8 +646,11 @@ public class DashboardControlador {
             vista.getPanelRecibidos().cambiarEstado (String.valueOf (oficio.getId ()));
         }
     }
-    
-        private void abrirDetalleOficioEnviado (int id) {
+    /**
+     * Muestra en pantalla una ventana con el detalle de un oficio seleccionado (Desde la vista de quien envió)
+     * @param id El id del oficio que se quiere mostrar
+     */
+    private void abrirDetalleOficioEnviado (int id) {
         Oficio oficio = null;
         for (Oficio of : modelo.getListaOficiosEnviados()) {
             if (of.getId () == id) {
@@ -701,6 +737,9 @@ public class DashboardControlador {
                 oficio.getDestinatarios(), oficio.getFechaEnvio().format (formatoFecha), adjuntos, adjuntosAccionDescargar, adjuntosAccionVer, verFirmasAccion);
     }
 
+    /**
+     * Muestra los detalles del log que está seleccionado
+     */
     private void abrirDetalleLog() {
         List<String> log = null;
         

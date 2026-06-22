@@ -47,8 +47,7 @@ public class PanelRevisionDeLogs extends PanelConTablaPaginada {
         JPanel panelAcciones = new JPanel(new MigLayout("insets 0, gap 10", "[]10[]", "[center]"));
         panelAcciones.setOpaque(false);
 
-        txtBuscar = new CampoTexto ("Filtrar por ID, Operación o Usuario...");
-        txtBuscar.setPreferredSize(new Dimension(280, 40));
+        txtBuscar.setPlaceHolder ("Filtrar por ID, Operación o Usuario...");
         
         panelAcciones.add(txtBuscar);
         panelHeader.add(panelTitulo, "align left");
@@ -83,10 +82,11 @@ public class PanelRevisionDeLogs extends PanelConTablaPaginada {
     }
     
     @Override
-    public String getSeleccionadoTabla () {
-        int row = tabla.getSelectedRow();
-        if (row >= 0) {
-            return (String) model.getValueAt(row, 0);
+    public String getSeleccionadoTabla() {
+        int viewRow = tabla.getSelectedRow();
+        if (viewRow >= 0) {
+            int modelRow = tabla.convertRowIndexToModel(viewRow);
+            return (String) model.getValueAt(modelRow, 0);
         }
         return "";
     }

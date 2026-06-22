@@ -80,16 +80,22 @@ public class PanelGestionUsuarios extends PanelConTablaPaginada {
     }
     
     @Override
-    public String getSeleccionadoTabla () {
-        int row = tabla.getSelectedRow();
-        if (row >= 0) {
-            return (String) model.getValueAt(row, 0);
+    public String getSeleccionadoTabla() {
+        int viewRow = tabla.getSelectedRow();
+        if (viewRow >= 0) {
+            int modelRow = tabla.convertRowIndexToModel(viewRow);
+            return (String) model.getValueAt(modelRow, 0);
         }
         return "";
     }
     
-    public void eliminarFilaSeleccionada () {
-        model.removeRow(tabla.getSelectedRow());
+    public void eliminarFilaSeleccionada() {
+        int viewRow = tabla.getSelectedRow();
+        if (viewRow >= 0) {
+            // 🔧 Convertimos para eliminar exactamente la fila mapeada
+            int modelRow = tabla.convertRowIndexToModel(viewRow);
+            model.removeRow(modelRow);
+        }
     }
     
     public void setAccionAgregar (Runnable accion) {

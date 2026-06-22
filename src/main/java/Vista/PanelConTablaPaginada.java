@@ -271,7 +271,7 @@ public abstract class PanelConTablaPaginada extends JPanel {
     }
 
     public void agregarFilaTabla (String[] datos) {
-        model.addRow (datos);
+        model.insertRow (0, datos);
     }
     
     public abstract String getSeleccionadoTabla ();

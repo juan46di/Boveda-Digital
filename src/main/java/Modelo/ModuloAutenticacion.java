@@ -77,7 +77,7 @@ public class ModuloAutenticacion {
         }
     }
     
-    public ImageIcon registrarUsuario (String userId, String nombre, int idDependencia, String tipo, String clave) {
+    public ImageIcon registrarUsuario (String userId, String nombre, int idDependencia, String clave, String tipo) {
         String secret = generarLlave2FA();
         userBase.insertarUsuario(userId, nombre, secure.generarHash(clave), secret, idDependencia, tipo);
         return generarImagenQR("Bóveda Digital - " + userId, secret);

@@ -417,7 +417,7 @@ public class DashboardVista extends JFrame {
         } else {
             JPanel panelListaReceptores = new JPanel(new MigLayout("insets 0, gap 6", "[fill]", "[]6[]"));
             panelListaReceptores.setOpaque(false);
-
+            boolean j = false;
             for (List<String> lista : usuariosReceptores) {
                 String nombreReceptor = lista.get (0);
                 String fechaLectura = lista.get (1);
@@ -459,10 +459,25 @@ public class DashboardVista extends JFrame {
 
                 itemReceptor.add(lblReceptor, "align left");
                 itemReceptor.add(lblFechaLectura, "align right");
-                panelListaReceptores.add(itemReceptor, "wrap");
+                if (j) panelListaReceptores.add(itemReceptor, "wrap");
+                else panelListaReceptores.add(itemReceptor, "");
+                j = !j;
             }
-            panelReceptores.add(panelListaReceptores);
+            JScrollPane scrollReceptores = new JScrollPane(panelListaReceptores);
+            scrollReceptores.setBorder(BorderFactory.createEmptyBorder());
+            scrollReceptores.getViewport().setBackground(new Color(15, 23, 42)); // Mismo fondo oscuro Slate
+            scrollReceptores.setOpaque(false);
+            
+            // Ocultamos la barra horizontal y permitimos la vertical dinámica
+            scrollReceptores.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+            scrollReceptores.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
+
+            scrollReceptores.getVerticalScrollBar().setUnitIncrement(12);
+
+            panelReceptores.add(scrollReceptores, "grow, hmax 140");
         }
+        
+        
 
         // ===== CONTENIDO / CUERPO =====
         JLabel lblContenidoTitulo = new JLabel("📝 Contenido del Oficio");
@@ -565,7 +580,7 @@ public class DashboardVista extends JFrame {
         item.setOpaque(false);
         item.setCursor(new Cursor(Cursor.HAND_CURSOR));
 
-        JLabel lblNombre = new JLabel("📄 " + nombre);
+        JLabel lblNombre = new JLabel(nombre);
         lblNombre.setFont(new Font(FlatRobotoFont.FAMILY, Font.PLAIN, 12));
         lblNombre.setForeground(new Color(203, 213, 225));
         lblNombre.addMouseListener(new java.awt.event.MouseAdapter() {
@@ -1099,6 +1114,22 @@ public class DashboardVista extends JFrame {
     
     public void setRevisionDeLogsState (boolean x) {
         btnRevisionDeLogs.setVisible (x);
+    }
+    
+    public void setBtnRecibidos (boolean x) {
+        btnRecibidos.setEnabled (x);
+    }
+    
+    public void setBtnEnviados (boolean x) {
+        btnEnviados.setEnabled (x);
+    }
+    
+    public void setBtnLogs (boolean x) {
+        btnRevisionDeLogs.setEnabled (x);
+    }
+    
+    public void setBtnUsuarios (boolean x) {
+        btnGestionUsuarios.setEnabled (x);
     }
     
     public void reiniciarNuevoOficio () {

@@ -10,17 +10,18 @@ package Modelo;
  */
 public class UsuarioFactory {
     public Usuario nuevoUsuario (String userid, String nombre, Dependencia dep, String tipo, ModuloAutenticacion module, RedDeTransmision red) {
-        if (tipo.equals ("Admin")) {
+        if ("Admin".equals (tipo)) {
             System.out.println ("Admin");
             return new Administrador (nombre, userid, dep, module, red);
         }
-        else if (tipo.equals ("Firmante")) {
+        else if ("Firmante".equals (tipo)) {
             System.out.println ("Firmante");
             return new UsuarioFirmante (nombre, userid, dep, module, red);
         }
-        else {
-            System.out.println ("Operativo");
+        else if ("Operativo".equals (tipo)){
+            System.out.println ();
             return new UsuarioOperativo (nombre, userid, dep, module, red);
         }
+        return null;
     }
 }

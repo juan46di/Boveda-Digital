@@ -82,10 +82,11 @@ public class PanelOficioEnviado extends PanelConTablaPaginada {
     }
     
     @Override
-    public String getSeleccionadoTabla () {
-        int row = tabla.getSelectedRow();
-        if (row >= 0) {
-            return (String) model.getValueAt(row, 0);
+    public String getSeleccionadoTabla() {
+        int viewRow = tabla.getSelectedRow();
+        if (viewRow >= 0) {
+            int modelRow = tabla.convertRowIndexToModel(viewRow);
+            return (String) model.getValueAt(modelRow, 0);
         }
         return "";
     }
