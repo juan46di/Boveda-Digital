@@ -48,19 +48,7 @@ public class RedDeTransmision {
         
         ofBase.transmitirOficio (of.getUserIdRemitente(), of.getIdDependenciaDestino(), asuntoEncriptado, cuerpoEncriptado, of.getFechaEnvio().format (FORMATTER), usuarios, nombreArchivo, rutaArchivo);
     }
-/*
-    public Map <Integer, String> consultarBandejaEntrada(String userid, int id) {
-        List <String> bandejaEncriptada = ofBase.consultarBandejaEntrada(userid, id);
-        Map <Integer, String> bandejaFormateada = new HashMap<>();
-        for (String msg : bandejaEncriptada) {
-            String temp [] = msg.split ("\t - \t");
-            int idOficio = Integer.parseInt(temp [0]);
-            String asunto = secure.desencriptar (temp [1], depBase.buscarLlave(id));
-            bandejaFormateada.put(idOficio, asunto);
-        }
-        return bandejaFormateada;
-    }
-*/
+
     public String buscarCuerpo(int idOficio, int idDependencia) {
         String cuerpoEncriptado = ofBase.buscarCuerpo(idOficio);
         return secure.desencriptar (cuerpoEncriptado, depBase.buscarLlave (idDependencia));

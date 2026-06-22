@@ -36,11 +36,6 @@ public class DashboardControlador {
     private DashboardVista vista;
     private DashboardModelo modelo;
     
-    /**
-     * Contrusctor del controlador, inicializa todas las acciones
-     * @param vista
-     * @param modelo 
-     */
     public DashboardControlador (DashboardVista vista, DashboardModelo modelo) {
         this.vista = vista;
         this.modelo = modelo;
@@ -304,9 +299,7 @@ public class DashboardControlador {
             vista.setRevisionDeLogsState (false);
         }
     }
-    /**
-     * Revisa en la base de datos si hay logs nuevos o no (comparando la cantidad que hay actualmente)
-     */
+
     public void actualizarLogs() {
         vista.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
         vista.setBtnLogs(false);
@@ -350,9 +343,7 @@ public class DashboardControlador {
         };
         worker.execute();
     }
-    /**
-     * Revisa en la base de datos si hay usuarios nuevos o no (comparando la cantidad que hay actualmente)
-     */
+    
     public void actualizarUsuarios () {
         vista.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
         vista.setBtnUsuarios(false);
@@ -401,9 +392,7 @@ public class DashboardControlador {
         };
         worker.execute();
     }
-    /**
-     * Revisa en la base de datos si hay oficios recibidos nuevos o no (comparando la cantidad que hay actualmente)
-     */
+    
     public void actualizarBandejaEntrada() {
         // Colocamos un cursor de carga para dar feedback al usuario
         vista.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
@@ -469,9 +458,7 @@ public class DashboardControlador {
         };
         worker.execute(); // Inicia el hilo asíncrono
     }
-    /**
-     * Revisa en la base de datos si hay oficios enviados nuevos o no (comparando la cantidad que hay actualmente)
-     */
+    
     public void actualizarBandejaSalida () {
         vista.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR)); //Cursor cargando indicando que está buscando nuevos oficios
         vista.setBtnEnviados(false); //Desactiva el botón para no sobresaturar el método (evitar bugs)
@@ -520,226 +507,68 @@ public class DashboardControlador {
         //Usamos un worker para evitar congelar el programa principal (Igual en todos los de antes)
     }
 
-    /**
-     * Muestra en pantalla una ventana con el detalle de un oficio seleccionado (Desde la vista de quien recibe)
-     * @param id El id del oficio que se quiere mostrar
-     */
     private void abrirDetalleOficioRecibido(int id) {
-        Oficio oficio = null;
-        for (Oficio of : modelo.getListaOficiosRecibidos()) {
-            if (of.getId () == id) {
-                oficio = of;
-                break;
+            Oficio oficio = modelo.getListaOficiosRecibidos().stream()
+                    .filter(of -> of.getId() == id).findFirst().orElse(null);
+
+            if (oficio == null) return;
+
+            String fechaRecepcion = oficio.getFechaEnvio().format(formatoFecha);
+            String estado = (oficio.getFechaLectura() != null) ? "Leído" : "Pendiente";
+            String fechaEmision = (oficio.getFechaLectura() != null) ? oficio.getFechaLectura().format(formatoFecha) : "N/A";
+
+            List<String> adjuntos = new ArrayList<>();
+            List<Runnable> adjuntosAccionDescargar = new ArrayList<>();
+            List<Runnable> adjuntosAccionVer = new ArrayList<>();
+            byte[] llave = modelo.getDepBase().buscarLlave(modelo.getUsuarioActual().getDependenciaId());
+
+            // 🔧 REUTILIZACIÓN DE ADJUNTOS
+            procesarAdjuntos(oficio.getAdjuntos(), llave, adjuntos, adjuntosAccionDescargar, adjuntosAccionVer);
+
+            // 🔧 REUTILIZACIÓN DE FIRMAS
+            Runnable verFirmasAccion = crearAccionVerFirmas(id);
+
+            System.out.println("Datos de oficio cargado!");
+            if (!(modelo.getUsuarioActual() instanceof UsuarioFirmante)) {
+                vista.mostrarDetalleOficio(String.valueOf(oficio.getId()), oficio.getUserIdRemitente(), oficio.getAsunto(), 
+                    fechaRecepcion, fechaEmision, estado, oficio.getCuerpo(), modelo.getUsuarioActual().getDependencia().getDireccion(), 
+                    adjuntos, adjuntosAccionDescargar, adjuntosAccionVer, verFirmasAccion);
+            } else {
+                final int idOficio = oficio.getId();
+                Runnable firmarAccion = () -> ejecutarFirma2FA(idOficio); // Extraído para legibilidad
+                vista.mostrarDetalleOficio(String.valueOf(oficio.getId()), oficio.getUserIdRemitente(), oficio.getAsunto(), 
+                    fechaRecepcion, fechaEmision, estado, oficio.getCuerpo(), modelo.getUsuarioActual().getDependencia().getDireccion(), 
+                    adjuntos, adjuntosAccionDescargar, adjuntosAccionVer, verFirmasAccion, firmarAccion);
+            }
+
+            if (fechaEmision.equals("N/A")) {
+                oficio.setFechaLectura(LocalDateTime.now());
+                modelo.registrarLectura(oficio);
+                vista.getPanelRecibidos().cambiarEstado(String.valueOf(oficio.getId()));
             }
         }
-        
-        String fechaRecepcion = oficio.getFechaEnvio().format (formatoFecha);
-        String estado = "Pendiente";
-        String fechaEmision = "N/A";
-        if (oficio.getFechaLectura() != null) {
-            estado = "Leído";
-            fechaEmision = oficio.getFechaLectura().format (formatoFecha);
-        }
-        
-        List <String> adjuntos = new ArrayList<>();
-        List <Runnable> adjuntosAccionDescargar = new ArrayList<>();
-        List <Runnable> adjuntosAccionVer = new ArrayList<>();
-        byte[] llave = modelo.getDepBase().buscarLlave (modelo.getUsuarioActual().getDependenciaId());
-        
-        for (Documento doc : oficio.getAdjuntos()) {
-            adjuntos.add (doc.getNombreArchivo());
-            adjuntosAccionDescargar.add (() -> {
-                JFileChooser fileChooser = new JFileChooser();
-                fileChooser.setDialogTitle("Guardar archivo adjunto");
 
-                // Sugerir el nombre original del archivo por defecto
-                fileChooser.setSelectedFile(new File(doc.getNombreArchivo()));
+    private void abrirDetalleOficioEnviado(int id) {
+        Oficio oficio = modelo.getListaOficiosEnviados().stream()
+                .filter(of -> of.getId() == id).findFirst().orElse(null);
 
-                // 2. Mostrar la ventana de "Guardar"
-                int seleccion = fileChooser.showSaveDialog(null); // 'null' o el componente padre (tu JFrame)
+        if (oficio == null) return;
 
-                if (seleccion == JFileChooser.APPROVE_OPTION) {
-                    File archivoDestino = fileChooser.getSelectedFile();
-                    String rutaDestinoCompleta = archivoDestino.getAbsolutePath();
+        List<String> adjuntos = new ArrayList<>();
+        List<Runnable> adjuntosAccionDescargar = new ArrayList<>();
+        List<Runnable> adjuntosAccionVer = new ArrayList<>();
+        byte[] llave = modelo.getDepBase().buscarLlave(oficio.getIdDependenciaDestino());
 
-                    // Validación: Si el usuario olvidó poner la extensión, se la agregamos automáticamente
-                    if (!rutaDestinoCompleta.toLowerCase().endsWith(".pdf")) {
-                        rutaDestinoCompleta += ".pdf";
-                    }
+        // 🔧 REUTILIZACIÓN DE ADJUNTOS Y FIRMAS
+        procesarAdjuntos(oficio.getAdjuntos(), llave, adjuntos, adjuntosAccionDescargar, adjuntosAccionVer);
+        Runnable verFirmasAccion = crearAccionVerFirmas(id);
 
-                    // 3. Ejecutar el descifrado directamente en la ruta que eligió el usuario
-                    // Nota: Aquí reutilizamos tu lógica de descifrado, pasándole la ruta destino elegida
-                    String resultado = modelo.getSecure().desencriptarArchivoAES(doc.getRutaPdf(), doc.getNombreArchivo (), llave, rutaDestinoCompleta);
-
-                    if (resultado != null) {
-                        JOptionPane.showMessageDialog(null, 
-                            "¡Archivo descargado y descifrado con éxito!", 
-                            "Descarga Completada", 
-                            JOptionPane.INFORMATION_MESSAGE);
-                    } else {
-                        JOptionPane.showMessageDialog(null, 
-                            "Hubo un error al descifrar el archivo.", 
-                            "Error", 
-                            JOptionPane.ERROR_MESSAGE);
-                    }
-                }
-            });
-            adjuntosAccionVer.add (() -> {
-                String resultado = modelo.getSecure().desencriptarArchivoAES(doc.getRutaPdf(), doc.getNombreArchivo (), modelo.getDepBase().buscarLlave (modelo.getUsuarioActual().getDependenciaId()));
-                SwingUtilities.invokeLater(() -> {
-                    try {
-                        // Creamos la instancia del visor que creamos antes
-                        VisorPDFSwing visor = new VisorPDFSwing(resultado);
-
-                        // La hacemos visible. Al ser una ventana independiente (JFrame),
-                        // el usuario puede arrastrarla, maximizarla o cerrarla libremente.
-                        visor.setVisible(true);
-                    } catch (Exception e) {
-                        System.err.println("Error asíncrono al levantar el visor: " + e.getMessage());
-                    }
-                });
-            });
-        }
-        
-        Runnable verFirmasAccion = () -> {
-            List<FirmaDigital> firmas = modelo.getRed().obtenerFirmas (id);
-            String [][] datosFirmas = new String[firmas.size()][2];
-            
-            for (int i = 0; i < firmas.size (); i ++) {
-                datosFirmas [i] [0] = firmas.get (i).getUserIdFirmante();
-                datosFirmas [i] [1] = firmas.get (i).getFechaFirma().format(formatoFecha);
-            }
-            vista.mostrarVentanaFirmas(datosFirmas);
-        };
-        
-        System.out.println ("Datos de oficio cargado!");
-        if (!(modelo.getUsuarioActual() instanceof UsuarioFirmante))
-            vista.mostrarDetalleOficio (String.valueOf (oficio.getId ()), oficio.getUserIdRemitente(), oficio.getAsunto (), fechaRecepcion, fechaEmision, estado, oficio.getCuerpo(),
-                modelo.getUsuarioActual().getDependencia().getDireccion(), adjuntos, adjuntosAccionDescargar, adjuntosAccionVer, verFirmasAccion);
-        else {
-            final int idOficio = oficio.getId ();
-            Runnable firmarAccion = () -> {
-                if (modelo.existeFirma (idOficio)) {
-                    vista.mostrarWarn ("Error", "No puedes firmar un documento que ya firmaste.");
-                    return;
-                }
-                vista.mostrarExito("Atención", "Para poder firmar el documento te debes verificar con tu código 2FA");
-                TwoFAVista vista2FA = new TwoFAVista ();
-                vista2FA.setTextoVolver ("Volver a información de oficio.");
-                vista2FA.setAccionVolver (() -> vista2FA.dispose ());
-                vista2FA.setAccionVerificar(() -> {
-                    if (modelo.getModule().verificar2FA(modelo.getUsBase().buscarSecret(modelo.getUsuarioActual().getUserId()), vista2FA.getCodigo())) {
-                        vista2FA.dispose ();
-                        modelo.getRed().agregarFirma (id, modelo.getUsuarioActual().getUserId());
-                        vista.mostrarExito("Firma estado", "¡Firma agregada exitosamente!");
-                    }
-                    else vista2FA.mostrarError ("Código 2FA inválido.");
-                });
-                vista2FA.setVisible (true);
-            };
-            vista.mostrarDetalleOficio (String.valueOf (oficio.getId ()), oficio.getUserIdRemitente(), oficio.getAsunto (), fechaRecepcion, fechaEmision, estado, oficio.getCuerpo(),
-                modelo.getUsuarioActual().getDependencia().getDireccion(), adjuntos, adjuntosAccionDescargar, adjuntosAccionVer, verFirmasAccion, firmarAccion);
-        }
-        if (fechaEmision.equals ("N/A")) {
-            oficio.setFechaLectura(LocalDateTime.now ());
-            modelo.registrarLectura (oficio);
-            vista.getPanelRecibidos().cambiarEstado (String.valueOf (oficio.getId ()));
-        }
-    }
-    /**
-     * Muestra en pantalla una ventana con el detalle de un oficio seleccionado (Desde la vista de quien envió)
-     * @param id El id del oficio que se quiere mostrar
-     */
-    private void abrirDetalleOficioEnviado (int id) {
-        Oficio oficio = null;
-        for (Oficio of : modelo.getListaOficiosEnviados()) {
-            if (of.getId () == id) {
-                oficio = of;
-                break;
-            }
-        }
-        
-        final int idDependencia = oficio.getIdDependenciaDestino();
-        
-        List <String> adjuntos = new ArrayList<>();
-        List <Runnable> adjuntosAccionDescargar = new ArrayList<>();
-        List <Runnable> adjuntosAccionVer = new ArrayList<>();
-        byte [] llave = modelo.getDepBase().buscarLlave (idDependencia);
-        
-        for (Documento doc : oficio.getAdjuntos()) {
-            adjuntos.add (doc.getNombreArchivo());
-            adjuntosAccionDescargar.add (() -> {
-                JFileChooser fileChooser = new JFileChooser();
-                fileChooser.setDialogTitle("Guardar archivo adjunto");
-
-                // Sugerir el nombre original del archivo por defecto
-                fileChooser.setSelectedFile(new File(doc.getNombreArchivo()));
-
-                // 2. Mostrar la ventana de "Guardar"
-                int seleccion = fileChooser.showSaveDialog(null); // 'null' o el componente padre (tu JFrame)
-
-                if (seleccion == JFileChooser.APPROVE_OPTION) {
-                    File archivoDestino = fileChooser.getSelectedFile();
-                    String rutaDestinoCompleta = archivoDestino.getAbsolutePath();
-
-                    // Validación: Si el usuario olvidó poner la extensión, se la agregamos automáticamente
-                    if (!rutaDestinoCompleta.toLowerCase().endsWith(".pdf")) {
-                        rutaDestinoCompleta += ".pdf";
-                    }
-
-                    // 3. Ejecutar el descifrado directamente en la ruta que eligió el usuario
-                    // Nota: Aquí reutilizamos tu lógica de descifrado, pasándole la ruta destino elegida
-                    String resultado = modelo.getSecure().desencriptarArchivoAES(doc.getRutaPdf(), doc.getNombreArchivo (), llave, rutaDestinoCompleta);
-
-                    if (resultado != null) {
-                        JOptionPane.showMessageDialog(null, 
-                            "¡Archivo descargado y descifrado con éxito!", 
-                            "Descarga Completada", 
-                            JOptionPane.INFORMATION_MESSAGE);
-                    } else {
-                        JOptionPane.showMessageDialog(null, 
-                            "Hubo un error al descifrar el archivo.", 
-                            "Error", 
-                            JOptionPane.ERROR_MESSAGE);
-                    }
-                }
-            });
-            adjuntosAccionVer.add (() -> {
-                String resultado = modelo.getSecure().desencriptarArchivoAES(doc.getRutaPdf(), doc.getNombreArchivo (), llave);
-                SwingUtilities.invokeLater(() -> {
-                    try {
-                        // Creamos la instancia del visor que creamos antes
-                        VisorPDFSwing visor = new VisorPDFSwing(resultado);
-
-                        // La hacemos visible. Al ser una ventana independiente (JFrame),
-                        // el usuario puede arrastrarla, maximizarla o cerrarla libremente.
-                        visor.setVisible(true);
-                    } catch (Exception e) {
-                        System.err.println("Error asíncrono al levantar el visor: " + e.getMessage());
-                    }
-                });
-            });
-        }
-        
-        Runnable verFirmasAccion = () -> {
-            List<FirmaDigital> firmas = modelo.getRed().obtenerFirmas (id);
-            String [][] datosFirmas = new String[firmas.size()][2];
-            
-            for (int i = 0; i < firmas.size (); i ++) {
-                datosFirmas [i] [0] = firmas.get (i).getUserIdFirmante();
-                datosFirmas [i] [1] = firmas.get (i).getFechaFirma().format(formatoFecha);
-            }
-            vista.mostrarVentanaFirmas(datosFirmas);
-        };
-        
-        System.out.println ("Datos de oficio cargado!");
-        vista.mostrarDetalleOficioEnviado (String.valueOf (oficio.getId ()), oficio.getAsunto (), oficio.getCuerpo (), modelo.getDependencias().get(oficio.getIdDependenciaDestino()),
-                oficio.getDestinatarios(), oficio.getFechaEnvio().format (formatoFecha), adjuntos, adjuntosAccionDescargar, adjuntosAccionVer, verFirmasAccion);
+        System.out.println("Datos de oficio cargado!");
+        vista.mostrarDetalleOficioEnviado(String.valueOf(oficio.getId()), oficio.getAsunto(), oficio.getCuerpo(), 
+            modelo.getDependencias().get(oficio.getIdDependenciaDestino()), oficio.getDestinatarios(), 
+            oficio.getFechaEnvio().format(formatoFecha), adjuntos, adjuntosAccionDescargar, adjuntosAccionVer, verFirmasAccion);
     }
 
-    /**
-     * Muestra los detalles del log que está seleccionado
-     */
     private void abrirDetalleLog() {
         List<String> log = null;
         
@@ -748,5 +577,85 @@ public class DashboardControlador {
             break;
         }
         vista.mostrarDetalleLog(log.get (1), log.get (2));
+    }
+    
+    private void procesarAdjuntos(List<Documento> documentos, byte[] llave, List<String> listaNombres, 
+                                List<Runnable> accionesDescargar, List<Runnable> accionesVer) {
+        for (Documento doc : documentos) {
+            listaNombres.add(doc.getNombreArchivo());
+
+            // Acción: Descargar y Descifrar en ruta elegida
+            accionesDescargar.add(() -> {
+                JFileChooser fileChooser = new JFileChooser();
+                fileChooser.setDialogTitle("Guardar archivo adjunto");
+                fileChooser.setSelectedFile(new File(doc.getNombreArchivo()));
+
+                if (fileChooser.showSaveDialog(null) == JFileChooser.APPROVE_OPTION) {
+                    String rutaDestino = fileChooser.getSelectedFile().getAbsolutePath();
+                    if (!rutaDestino.toLowerCase().endsWith(".pdf")) {
+                        rutaDestino += ".pdf";
+                    }
+
+                    String resultado = modelo.getSecure().desencriptarArchivoAES(
+                        doc.getRutaPdf(), doc.getNombreArchivo(), llave, rutaDestino
+                    );
+
+                    if (resultado != null) {
+                        JOptionPane.showMessageDialog(null, "¡Archivo descargado y descifrado con éxito!", 
+                            "Descarga Completada", JOptionPane.INFORMATION_MESSAGE);
+                    } else {
+                        JOptionPane.showMessageDialog(null, "Hubo un error al descifrar el archivo.", 
+                            "Error", JOptionPane.ERROR_MESSAGE);
+                    }
+                }
+            });
+
+            // Acción: Previsualizar de forma asíncrona en el Visor PDF
+            accionesVer.add(() -> {
+                String resultado = modelo.getSecure().desencriptarArchivoAES(doc.getRutaPdf(), doc.getNombreArchivo(), llave);
+                SwingUtilities.invokeLater(() -> {
+                    try {
+                        new VisorPDFSwing(resultado).setVisible(true);
+                    } catch (Exception e) {
+                        System.err.println("Error asíncrono al levantar el visor: " + e.getMessage());
+                    }
+                });
+            });
+        }
+    }
+    
+    private Runnable crearAccionVerFirmas(int idOficio) {
+        return () -> {
+            List<FirmaDigital> firmas = modelo.getRed().obtenerFirmas(idOficio);
+            String[][] datosFirmas = new String[firmas.size()][2];
+            for (int i = 0; i < firmas.size(); i++) {
+                datosFirmas[i][0] = firmas.get(i).getUserIdFirmante();
+                datosFirmas[i][1] = firmas.get(i).getFechaFirma().format(formatoFecha);
+            }
+            vista.mostrarVentanaFirmas(datosFirmas);
+        };
+    }
+    
+    private void ejecutarFirma2FA(int idOficio) {
+        if (modelo.existeFirma(idOficio)) {
+            vista.mostrarWarn("Error", "No puedes firmar un documento que ya firmaste.");
+            return;
+        }
+        vista.mostrarExito("Atención", "Para poder firmar el documento te debes verificar con tu código 2FA");
+        TwoFAVista vista2FA = new TwoFAVista();
+        vista2FA.setTextoVolver("Volver a información de oficio.");
+        vista2FA.setAccionVolver(vista2FA::dispose);
+        vista2FA.setAccionVerificar(() -> {
+            if (modelo.getModule().verificar2FA(modelo.getUsBase().buscarSecret(modelo.getUsuarioActual().getUserId()), vista2FA.getCodigo())) {
+                vista2FA.dispose();
+                modelo.getRed().agregarFirma(idOficio, modelo.getUsuarioActual().getUserId());
+                modelo.registrarLog("Usuario " + modelo.getUsuarioActual().getUserId() + " firmó el oficio con id: " + idOficio);
+                vista.mostrarExito("Firma estado", "¡Firma agregada exitosamente!");
+            } else {
+                modelo.registrarLog("Usuario " + modelo.getUsuarioActual().getUserId() + " tuvo firma fallida (Código 2FA erróneo) con el oficio de id " + idOficio);
+                vista2FA.mostrarError("Código 2FA inválido.");
+            }
+        });
+        vista2FA.setVisible(true);
     }
 }

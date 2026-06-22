@@ -85,6 +85,7 @@ public class ModuloAutenticacion {
     
     public Usuario existeUsuario (String userid) {
         Usuario userTemp = userBase.buscarUsuario(userid);
+        if (userTemp == null) return null;
         userTemp.setModule (this);
         userTemp.setRed (red);
         return userTemp;

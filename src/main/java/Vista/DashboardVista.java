@@ -415,12 +415,11 @@ public class DashboardVista extends JFrame {
             lblVacio.setForeground(new Color(100, 116, 139));
             panelReceptores.add(lblVacio);
         } else {
-            JPanel panelListaReceptores = new JPanel(new MigLayout("insets 0, gap 6", "[fill]", "[]6[]"));
+            JPanel panelListaReceptores = new JPanel(new MigLayout("insets 2, gap 10, fillx, wrap 2", "[grow, fill][grow, fill]", "[]"));
             panelListaReceptores.setOpaque(false);
-            boolean j = false;
             for (List<String> lista : usuariosReceptores) {
-                String nombreReceptor = lista.get (0);
-                String fechaLectura = lista.get (1);
+                String nombreReceptor = lista.get(0);
+                String fechaLectura = lista.get(1);
                 boolean haLeido = fechaLectura != null && !fechaLectura.isEmpty();
 
                 JPanel itemReceptor = new JPanel(new MigLayout("insets 10 14, gap 10", "[fill][fill]", "[fill]")) {
@@ -432,7 +431,6 @@ public class DashboardVista extends JFrame {
                         g2d.setColor(new Color(30, 41, 59));
                         g2d.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 10, 10);
 
-                        // Indicador visual de lectura (línea izquierda verde si leído, naranja si pendiente)
                         Color indicadorColor = haLeido ? new Color(34, 197, 94) : new Color(251, 146, 60);
                         g2d.setColor(indicadorColor);
                         g2d.fillRoundRect(0, 0, 3, getHeight(), 10, 10);
@@ -441,37 +439,34 @@ public class DashboardVista extends JFrame {
                 };
                 itemReceptor.setOpaque(false);
 
-                // Nombre del receptor
                 JLabel lblReceptor = new JLabel("👤 " + nombreReceptor);
                 lblReceptor.setFont(new Font(FlatRobotoFont.FAMILY, Font.BOLD, 12));
                 lblReceptor.setForeground(new Color(248, 250, 252));
 
-                // Fecha de lectura o estado pendiente
                 JLabel lblFechaLectura;
                 if (haLeido) {
-                    lblFechaLectura = new JLabel("✓ Leído el " + fechaLectura);
+                    lblFechaLectura = new JLabel("✓ " + fechaLectura); // Más corto para que no choque en 2 columnas
                     lblFechaLectura.setForeground(new Color(34, 197, 94));
                 } else {
-                    lblFechaLectura = new JLabel("⏳ Pendiente de lectura");
+                    lblFechaLectura = new JLabel("⏳ Pendiente");
                     lblFechaLectura.setForeground(new Color(251, 146, 60));
                 }
                 lblFechaLectura.setFont(new Font(FlatRobotoFont.FAMILY, Font.PLAIN, 11));
 
                 itemReceptor.add(lblReceptor, "align left");
                 itemReceptor.add(lblFechaLectura, "align right");
-                if (j) panelListaReceptores.add(itemReceptor, "wrap");
-                else panelListaReceptores.add(itemReceptor, "");
-                j = !j;
+
+                // 🔧 Al quitar el "wrap" manual, MigLayout salta automáticamente a la 
+                // siguiente fila cada 2 elementos porque definimos exactamente 2 columnas.
+                panelListaReceptores.add(itemReceptor); 
             }
+
             JScrollPane scrollReceptores = new JScrollPane(panelListaReceptores);
             scrollReceptores.setBorder(BorderFactory.createEmptyBorder());
-            scrollReceptores.getViewport().setBackground(new Color(15, 23, 42)); // Mismo fondo oscuro Slate
+            scrollReceptores.getViewport().setBackground(new Color(15, 23, 42));
             scrollReceptores.setOpaque(false);
-            
-            // Ocultamos la barra horizontal y permitimos la vertical dinámica
             scrollReceptores.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
             scrollReceptores.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
-
             scrollReceptores.getVerticalScrollBar().setUnitIncrement(12);
 
             panelReceptores.add(scrollReceptores, "grow, hmax 140");
@@ -672,7 +667,7 @@ public class DashboardVista extends JFrame {
         JPanel panelFechas = new JPanel(new MigLayout("insets 0, gap 12", "[grow][grow]", "[fill]"));
         panelFechas.setOpaque(false);
         panelFechas.add(new InfoCard("Fecha Recepción", fechaRecepcion, new Color(34, 197, 94)), "grow");
-        panelFechas.add(new InfoCard("Fecha Emisión", fechaEmision != null ? fechaEmision : "No disponible", new Color(251, 146, 60)), "grow");
+        panelFechas.add(new InfoCard("Fecha Lectura", fechaEmision != null ? fechaEmision : "No disponible", new Color(251, 146, 60)), "grow");
 
         // ===== CONTENIDO =====
         JLabel lblContenidoTitulo = new JLabel("Contenido del Oficio");
@@ -837,7 +832,7 @@ public class DashboardVista extends JFrame {
         JPanel panelFechas = new JPanel(new MigLayout("insets 0, gap 12", "[grow][grow]", "[fill]"));
         panelFechas.setOpaque(false);
         panelFechas.add(new InfoCard("Fecha Recepción", fechaRecepcion, new Color(34, 197, 94)), "grow");
-        panelFechas.add(new InfoCard("Fecha Emisión", fechaEmision != null ? fechaEmision : "No disponible", new Color(251, 146, 60)), "grow");
+        panelFechas.add(new InfoCard("Fecha Lectura", fechaEmision != null ? fechaEmision : "No disponible", new Color(251, 146, 60)), "grow");
 
         // ===== CONTENIDO =====
         JLabel lblContenidoTitulo = new JLabel("Contenido del Oficio");
@@ -1052,6 +1047,8 @@ public class DashboardVista extends JFrame {
                 lbl.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(30, 41, 59)));
                 lbl.setFont(new Font(FlatRobotoFont.FAMILY, Font.PLAIN, 12));
                 lbl.setForeground(new Color(203, 213, 225));
+                
+                lbl.setHorizontalAlignment(SwingConstants.CENTER);
 
                 // Si es la columna del usuario, le ponemos un pequeño prefijo estético
                 if (column == 0 && value != null) {
