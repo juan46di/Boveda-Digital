@@ -199,6 +199,7 @@ public class DashboardControlador {
                     vista.mostrarError ("Error", "No puedes eliminarte a ti mismo.");
                     return;
                 }
+                vista.mostrarWarn ("Información", "Para eliminar al usuario, ingrese su código de autenticación 2FA");
                 TwoFAVista vista2FA = new TwoFAVista ();
                 vista2FA.setTextoVolver ("Volver a gestión de usuarios.");
                 vista2FA.setAccionVolver (() -> vista2FA.dispose ());
@@ -300,14 +301,18 @@ public class DashboardControlador {
         }
     }
 
+    
+    /**
+     * Método para actualizar los logs de la aplicación
+     */
     public void actualizarLogs() {
-        vista.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        vista.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR)); //Se coloca el cursor de cargando
         vista.setBtnLogs(false);
 
-        // SwingWorker<Resultado, DatosIntermedios>
+        // SwingWorker, trabajando en un hilo secundario para no congelar la aplicación mientras actualiza
         SwingWorker<String[][], Void> worker = new SwingWorker<>() {
             @Override
-            protected String[][] doInBackground() throws Exception {
+            protected String[][] doInBackground() throws Exception { //Esto lo hace en el fondo, en otro hilo
                 modelo.leerLogs();
                 List<List<String>> temp = modelo.getLogs();
 
@@ -321,7 +326,7 @@ public class DashboardControlador {
             }
 
             @Override
-            protected void done() {
+            protected void done() { //Cuando termina lo de arriba, ejecuta esto
                 try {
                     String[][] datosTabla = get();
                     
@@ -344,14 +349,17 @@ public class DashboardControlador {
         worker.execute();
     }
     
+    /**
+     * Método para actualizar a los usuarios presentes en la base de datos
+     */
     public void actualizarUsuarios () {
-        vista.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        vista.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR)); //Se coloca el cursor de cargando
         vista.setBtnUsuarios(false);
 
-        // SwingWorker<Resultado, DatosIntermedios>
+        // SwingWorker, trabajando en un hilo secundario para no congelar la aplicación mientras actualiza
         SwingWorker<String[][], Void> worker = new SwingWorker<>() {
             @Override
-            protected String[][] doInBackground() throws Exception {
+            protected String[][] doInBackground() throws Exception { //Esto lo hace en el fondo, en otro hilo
                 modelo.leerUsuarios();
                 List<Usuario> usuarios = modelo.getUsuarios();
 
@@ -370,7 +378,7 @@ public class DashboardControlador {
             }
 
             @Override
-            protected void done() {
+            protected void done() { //Cuando termina lo de arriba, entra a esto
                 try {
                     String[][] datosTabla = get();
                     
@@ -393,13 +401,15 @@ public class DashboardControlador {
         worker.execute();
     }
     
+    /**
+     * Método para actualizar la bandeja de entrada del usuario
+     */
     public void actualizarBandejaEntrada() {
-        // Colocamos un cursor de carga para dar feedback al usuario
-        vista.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        vista.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR)); //Se coloca el cursor de cargando
         vista.setBtnRecibidos(false);
         vista.getPanelRecibidos().setBtnUpdate(false);
 
-        // SwingWorker<Resultado, DatosIntermedios>
+        // SwingWorker, trabajando en un hilo para no congelar la aplicación mientras actualiza
         SwingWorker<String[][], Void> worker = new SwingWorker<>() {
             @Override
             protected String[][] doInBackground() throws Exception {
@@ -459,8 +469,11 @@ public class DashboardControlador {
         worker.execute(); // Inicia el hilo asíncrono
     }
     
+    /**
+     * Método para actualizar la bandeja de salida del usuario
+     */
     public void actualizarBandejaSalida () {
-        vista.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR)); //Cursor cargando indicando que está buscando nuevos oficios
+        vista.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR)); //Se coloca el cursor de cargando
         vista.setBtnEnviados(false); //Desactiva el botón para no sobresaturar el método (evitar bugs)
         
         SwingWorker<String[][], Void> worker = new SwingWorker<>() {
@@ -507,9 +520,12 @@ public class DashboardControlador {
         //Usamos un worker para evitar congelar el programa principal (Igual en todos los de antes)
     }
 
+    /**
+     * Abre ventana con los detalles del oficio
+     * @param id El id del oficio que se quiere revisar
+     */
     private void abrirDetalleOficioRecibido(int id) {
-            Oficio oficio = modelo.getListaOficiosRecibidos().stream()
-                    .filter(of -> of.getId() == id).findFirst().orElse(null);
+            Oficio oficio = modelo.getListaOficiosRecibidos().stream().filter(of -> of.getId() == id).findFirst().orElse(null); //Busca el oficio de interés
 
             if (oficio == null) return;
 
@@ -522,10 +538,8 @@ public class DashboardControlador {
             List<Runnable> adjuntosAccionVer = new ArrayList<>();
             byte[] llave = modelo.getDepBase().buscarLlave(modelo.getUsuarioActual().getDependenciaId());
 
-            // 🔧 REUTILIZACIÓN DE ADJUNTOS
             procesarAdjuntos(oficio.getAdjuntos(), llave, adjuntos, adjuntosAccionDescargar, adjuntosAccionVer);
 
-            // 🔧 REUTILIZACIÓN DE FIRMAS
             Runnable verFirmasAccion = crearAccionVerFirmas(id);
 
             System.out.println("Datos de oficio cargado!");
@@ -548,9 +562,12 @@ public class DashboardControlador {
             }
         }
 
+    /**
+     * Muestra detalles de oficio pero como usuario emisor
+     * @param id Id del oficio a revisar
+     */
     private void abrirDetalleOficioEnviado(int id) {
-        Oficio oficio = modelo.getListaOficiosEnviados().stream()
-                .filter(of -> of.getId() == id).findFirst().orElse(null);
+        Oficio oficio = modelo.getListaOficiosEnviados().stream().filter(of -> of.getId() == id).findFirst().orElse(null);
 
         if (oficio == null) return;
 
@@ -559,7 +576,6 @@ public class DashboardControlador {
         List<Runnable> adjuntosAccionVer = new ArrayList<>();
         byte[] llave = modelo.getDepBase().buscarLlave(oficio.getIdDependenciaDestino());
 
-        // 🔧 REUTILIZACIÓN DE ADJUNTOS Y FIRMAS
         procesarAdjuntos(oficio.getAdjuntos(), llave, adjuntos, adjuntosAccionDescargar, adjuntosAccionVer);
         Runnable verFirmasAccion = crearAccionVerFirmas(id);
 
@@ -569,6 +585,10 @@ public class DashboardControlador {
             oficio.getFechaEnvio().format(formatoFecha), adjuntos, adjuntosAccionDescargar, adjuntosAccionVer, verFirmasAccion);
     }
 
+    
+    /**
+     * Muestra detalles del log seleccionado
+     */
     private void abrirDetalleLog() {
         List<String> log = null;
         
@@ -579,6 +599,14 @@ public class DashboardControlador {
         vista.mostrarDetalleLog(log.get (1), log.get (2));
     }
     
+    /**
+     * Crea los adjuntos al cargar un oficio
+     * @param documentos Los documentos PDF a cargar (cifrados)
+     * @param llave La llave de cifrado
+     * @param listaNombres Lista con los nombres de los archivos
+     * @param accionesDescargar Acciones que ejecutará el botón descargar de cada archivo
+     * @param accionesVer Acciones que ejecutará al presionar el nombre de cada archivo
+     */
     private void procesarAdjuntos(List<Documento> documentos, byte[] llave, List<String> listaNombres, 
                                 List<Runnable> accionesDescargar, List<Runnable> accionesVer) {
         for (Documento doc : documentos) {
@@ -624,6 +652,11 @@ public class DashboardControlador {
         }
     }
     
+    /**
+     * Un método de apoyo para la accion de ver firmas
+     * @param idOficio El id del oficio cuyas firmas se revisarán
+     * @return Acción de mostrar las firmas digitales de un oficio
+     */
     private Runnable crearAccionVerFirmas(int idOficio) {
         return () -> {
             List<FirmaDigital> firmas = modelo.getRed().obtenerFirmas(idOficio);
@@ -636,6 +669,10 @@ public class DashboardControlador {
         };
     }
     
+    /**
+     * Método para firmar oficio
+     * @param idOficio El id del oficio firmado
+     */
     private void ejecutarFirma2FA(int idOficio) {
         if (modelo.existeFirma(idOficio)) {
             vista.mostrarWarn("Error", "No puedes firmar un documento que ya firmaste.");

@@ -193,8 +193,24 @@ public class BaseDatosOficio extends BaseDatos {
                             String lectura = rsDest.getString("fecha_lectura");
 
                             if (destino != null && mapaDestinatarios.containsKey(oficioId)) {
-                                // Al añadirlo aquí, automáticamente se refleja dentro de 'oficiosId'
-                                mapaDestinatarios.get(oficioId).add(Arrays.asList(destino, lectura));
+                                boolean x = true;
+                                for (List <String> objeto : mapaDestinatarios.get(oficioId))
+                                    if (destino.equals (objeto.get (0))){
+                                        x = false;
+                                        objeto.set (1, lectura);
+                                        break;
+                                    }
+                                if (x)
+                                    mapaDestinatarios.get(oficioId).add(Arrays.asList(destino, lectura));
+                            }
+                            
+                            else if (mapaDestinatarios.containsKey(oficioId)) {
+                                BaseDatosUsuario userBase = new BaseDatosUsuario ();
+                                List <String> temporary = userBase.buscarUsuariosDependencia(buscarFieldInt(oficioId, "id", "id_dependencia_destino", "oficio", conn), conn);
+                                
+                                for (String usuario : temporary) {
+                                    mapaDestinatarios.get(oficioId).add(Arrays.asList(usuario.substring(1 + usuario.indexOf("("), usuario.indexOf(")")), lectura));
+                                }
                             }
                         }
                     }

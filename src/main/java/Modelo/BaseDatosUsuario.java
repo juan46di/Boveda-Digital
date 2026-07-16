@@ -55,7 +55,18 @@ public class BaseDatosUsuario extends BaseDatos{
     public List <String> buscarUsuariosDependencia (int idDependencia) {
         String sql = "SELECT nombre, userid FROM usuarios WHERE idDependencia = ?";
         List <String> Usuarios = new ArrayList<>();
-        try (Connection conn = conectar (); PreparedStatement pstmt = conn.prepareStatement(sql);) {
+        try (Connection conn = conectar ();) {
+            return buscarUsuariosDependencia(idDependencia, conn);
+        } catch (SQLException e) {
+            System.err.println("Error al consultar la tabla dependencias: " + e.getMessage());
+        }
+        return null;
+    }
+    
+    public List <String> buscarUsuariosDependencia (int idDependencia, Connection conn) {
+        String sql = "SELECT nombre, userid FROM usuarios WHERE idDependencia = ?";
+        List <String> Usuarios = new ArrayList<>();
+        try (PreparedStatement pstmt = conn.prepareStatement(sql);) {
             pstmt.setInt (1, idDependencia);
             try (ResultSet rs = pstmt.executeQuery();) {
                 while (rs.next()) {

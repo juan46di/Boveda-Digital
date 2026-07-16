@@ -26,7 +26,6 @@ public class Boveda_Digital {
         // Inicializar FlatLaf
         try {
             FlatDarkLaf.setup();
-            // O FlatDarkLaf.setup() para tema oscuro
             
             // Configuración global
             UIManager.put("defaultFont", new Font(FlatRobotoFont.FAMILY, Font.PLAIN, 14));
@@ -39,7 +38,7 @@ public class Boveda_Digital {
         } catch (Exception ex) {
             ex.printStackTrace();
         }
-        
+        //Inicializa el comtrolador con la vista y modelo
         SwingUtilities.invokeLater(() -> {
             LoginVista vista = new LoginVista ();
             LoginModelo modelo = new LoginModelo (new ModuloSeguridad (), new ModuloAutenticacion (), new RedDeTransmision ());
