@@ -209,7 +209,9 @@ public class BaseDatosOficio extends BaseDatos {
                                 List <String> temporary = userBase.buscarUsuariosDependencia(buscarFieldInt(oficioId, "id", "id_dependencia_destino", "oficio", conn), conn);
                                 
                                 for (String usuario : temporary) {
-                                    mapaDestinatarios.get(oficioId).add(Arrays.asList(usuario.substring(1 + usuario.indexOf("("), usuario.indexOf(")")), lectura));
+                                    String userIdTemp = usuario.substring(1 + usuario.indexOf("("), usuario.indexOf(")"));
+                                    if (!userIdRemitente.equals (userIdTemp))
+                                        mapaDestinatarios.get(oficioId).add(Arrays.asList(userIdTemp, lectura));
                                 }
                             }
                         }

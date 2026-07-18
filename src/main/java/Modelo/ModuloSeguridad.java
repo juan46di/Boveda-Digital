@@ -267,7 +267,7 @@ public class ModuloSeguridad {
            return "La contraseña no puede estar vacía.";
        }
 
-       // 1. Validar Longitud (Mínimo 8, Máximo 20)
+       // 1. Validar Longitud (Mínimo 8, Máximo 24)
        if (password.length() < 8 || password.length() > 24) {
            return "La contraseña debe tener entre 8 y 24 caracteres.";
        }

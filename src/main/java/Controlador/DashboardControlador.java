@@ -5,11 +5,12 @@
 package Controlador;
 
 import Modelo.Administrador;
-import Vista.VisorPDFSwing;
+import Vista.VisorPdfSwing;
 import Modelo.DashboardModelo;
 import Modelo.Documento;
 import Modelo.FirmaDigital;
 import Modelo.LoginModelo;
+import Modelo.ModeloPdfSwing;
 import Modelo.Oficio;
 import Modelo.Usuario;
 import Modelo.UsuarioFirmante;
@@ -72,13 +73,11 @@ public class DashboardControlador {
         vista.getPanelRecibidos().setAccionElegirTabla(()-> {
             abrirDetalleOficioRecibido (Integer.parseInt(vista.getPanelRecibidos().getSeleccionadoTabla()));
             modelo.registrarLog("Usuario " + modelo.getUsuarioActual().getUserId() + " revisó el oficio con id: " + vista.getPanelRecibidos().getSeleccionadoTabla ());
-            actualizarBandejaEntrada ();
         });
         
         vista.getPanelEnviados().setAccionElegirTabla(() -> {
             abrirDetalleOficioEnviado (Integer.parseInt(vista.getPanelEnviados().getSeleccionadoTabla()));
             modelo.registrarLog("Usuario " + modelo.getUsuarioActual().getUserId() + " revisó el oficio con id: " + vista.getPanelEnviados().getSeleccionadoTabla ());
-            actualizarBandejaSalida ();
         });
         
         Runnable accionNuevoOficio = () -> {
@@ -296,7 +295,6 @@ public class DashboardControlador {
             vista.getPanelRevisionDeLogs().setAccionElegirTabla (() -> {
                 abrirDetalleLog ();
                 modelo.registrarLog("Usuario " + modelo.getUsuarioActual().getUserId() + " revisó el log con id: " + vista.getPanelRevisionDeLogs().getSeleccionadoTabla ());
-                actualizarLogs();
             });
         }
         else {
@@ -647,7 +645,11 @@ public class DashboardControlador {
                 String resultado = modelo.getSecure().desencriptarArchivoAES(doc.getRutaPdf(), doc.getNombreArchivo(), llave);
                 SwingUtilities.invokeLater(() -> {
                     try {
-                        new VisorPDFSwing(resultado).setVisible(true);
+                        ModeloPdfSwing modelo = new ModeloPdfSwing(resultado);
+                        VisorPdfSwing vista = new VisorPdfSwing();
+                        new ControladorPdfSwing(modelo, vista);
+                        vista.setTitle(doc.getNombreArchivo());
+                        vista.setVisible(true);
                     } catch (Exception e) {
                         System.err.println("Error asíncrono al levantar el visor: " + e.getMessage());
                     }

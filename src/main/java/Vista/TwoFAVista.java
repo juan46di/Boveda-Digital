@@ -6,6 +6,10 @@ import com.formdev.flatlaf.fonts.roboto.FlatRobotoFont;
 import net.miginfocom.swing.MigLayout;
 
 import javax.swing.*;
+import javax.swing.text.AbstractDocument;
+import javax.swing.text.AttributeSet;
+import javax.swing.text.BadLocationException;
+import javax.swing.text.DocumentFilter;
 import java.awt.*;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
@@ -26,7 +30,6 @@ public class TwoFAVista extends JFrame {
 
     public TwoFAVista() {
         initComponents();
-        initDigitNavigation();
     }
 
     private void initComponents() {
@@ -116,7 +119,7 @@ public class TwoFAVista extends JFrame {
 
         txtDigitos = new JTextField[6];
         for (int i = 0; i < 6; i++) {
-            txtDigitos[i] = createDigitField();
+            txtDigitos[i] = createDigitField(i);
             panelDigits.add(txtDigitos[i], "w 44!, h 56!");
         }
 
@@ -224,7 +227,6 @@ public class TwoFAVista extends JFrame {
         lblVolver.setCursor(new Cursor(Cursor.HAND_CURSOR));
         lblVolver.setHorizontalAlignment(SwingConstants.CENTER);
 
-        // Layout - TODO centrado con growx para que ocupe el ancho disponible
         panelForm.add(lblLogo,      "center, wrap, gapbottom 12");
         panelForm.add(lblTitulo,    "center, growx, wrap, gapbottom 4");
         panelForm.add(lblSub,       "center, growx, wrap, gapbottom 25");
@@ -237,7 +239,7 @@ public class TwoFAVista extends JFrame {
         add(panelMain);
     }
 
-    private JTextField createDigitField() {
+    private JTextField createDigitField(final int index) {
         JTextField field = new JTextField(1);
         field.setFont(new Font(FlatRobotoFont.FAMILY, Font.BOLD, 22));
         field.setHorizontalAlignment(JTextField.CENTER);
@@ -246,19 +248,23 @@ public class TwoFAVista extends JFrame {
         field.setCaretColor(new Color(241, 245, 249));
         field.setPreferredSize(new Dimension(44, 56));
 
+        // Filtro de documento: Solución principal para tipeo rápido y pegado
+        AbstractDocument doc = (AbstractDocument) field.getDocument();
+        doc.setDocumentFilter(new OTPDocumentFilter(index));
+
+        // El KeyListener ahora solo se encarga de teclas especiales como Delete/BackSpace o Enter
         field.addKeyListener(new KeyAdapter() {
             @Override
-            public void keyTyped(KeyEvent e) {
-                char c = e.getKeyChar();
-                if (!Character.isDigit(c) || field.getText().length() >= 1) {
-                    e.consume();
-                }
-            }
-
-            @Override
             public void keyPressed(KeyEvent e) {
-                if (e.getKeyCode() == KeyEvent.VK_BACK_SPACE && field.getText().isEmpty()) {
-                    moveFocusBack(field);
+                if (e.getKeyCode() == KeyEvent.VK_BACK_SPACE) {
+                    if (field.getText().isEmpty()) {
+                        moveFocusBack(index);
+                    } else {
+                        field.setText("");
+                    }
+                    e.consume();
+                } else if (e.getKeyCode() == KeyEvent.VK_ENTER) {
+                    btnVerificar.doClick();
                 }
             }
         });
@@ -266,30 +272,86 @@ public class TwoFAVista extends JFrame {
         return field;
     }
 
-    private void initDigitNavigation() {
-        for (int i = 0; i < 6; i++) {
-            final int index = i;
-            txtDigitos[i].addKeyListener(new KeyAdapter() {
-                @Override
-                public void keyReleased(KeyEvent e) {
-                    if (Character.isDigit(e.getKeyChar()) && index < 5) {
-                        txtDigitos[index + 1].requestFocus();
+    /**
+     * Filtro encargado de controlar de manera síncrona el flujo de texto de la UI.
+     */
+    private class OTPDocumentFilter extends DocumentFilter {
+        private final int index;
+
+        public OTPDocumentFilter(int index) {
+            this.index = index;
+        }
+
+        @Override
+        public void insertString(FilterBypass fb, int offset, String string, AttributeSet attr) throws BadLocationException {
+            procesarTexto(fb, string, attr, false);
+        }
+
+        @Override
+        public void replace(FilterBypass fb, int offset, int length, String text, AttributeSet attrs) throws BadLocationException {
+            procesarTexto(fb, text, attrs, true);
+        }
+
+        private void procesarTexto(FilterBypass fb, String text, AttributeSet attrs, boolean isReplace) throws BadLocationException {
+            if (text == null || text.isEmpty()) {
+                if (isReplace) fb.replace(0, fb.getDocument().getLength(), "", attrs);
+                return;
+            }
+
+            // Limpiar el String dejando únicamente los números
+            String soloNumeros = text.replaceAll("[^0-9]", "");
+            if (soloNumeros.isEmpty()) return;
+
+            // CASO 1: Pegar un código largo (2 o más números)
+            if (soloNumeros.length() > 1) {
+                distribuirCodigoPegado(soloNumeros, index);
+                return;
+            }
+
+            // CASO 2: Entrada normal de un solo dígito
+            fb.replace(0, fb.getDocument().getLength(), soloNumeros, attrs);
+            
+            // Avanzar el foco al siguiente de forma segura
+            if (index < 5) {
+                SwingUtilities.invokeLater(() -> {
+                    txtDigitos[index + 1].requestFocus();
+                    txtDigitos[index + 1].selectAll();
+                });
+            }
+        }
+    }
+
+    private void distribuirCodigoPegado(String codigo, int startInfex) {
+        int charPos = 0;
+        for (int i = startInfex; i < 6 && charPos < codigo.length(); i++) {
+            final int targetIndex = i;
+            final String unDigito = String.valueOf(codigo.charAt(charPos++));
+            
+            SwingUtilities.invokeLater(() -> {
+                try {
+                    JTextField targetField = txtDigitos[targetIndex];
+                    AbstractDocument doc = (AbstractDocument) targetField.getDocument();
+                    DocumentFilter filter = doc.getDocumentFilter();
+                    
+                    // Desactivar temporalmente el filtro para evitar bucles infinitos al setear texto masivo
+                    doc.setDocumentFilter(null);
+                    targetField.setText(unDigito);
+                    doc.setDocumentFilter(filter);
+                    
+                    if (targetIndex == Math.min(startInfex + codigo.length() - 1, 5)) {
+                        targetField.requestFocus();
                     }
-                    if (e.getKeyCode() == KeyEvent.VK_ENTER) {
-                        btnVerificar.doClick();
-                    }
+                } catch (Exception e) {
+                    e.printStackTrace();
                 }
             });
         }
     }
 
-    private void moveFocusBack(JTextField current) {
-        for (int i = 1; i < 6; i++) {
-            if (txtDigitos[i] == current) {
-                txtDigitos[i - 1].requestFocus();
-                txtDigitos[i - 1].setText("");
-                break;
-            }
+    private void moveFocusBack(int index) {
+        if (index > 0) {
+            txtDigitos[index - 1].requestFocus();
+            txtDigitos[index - 1].setText("");
         }
     }
     

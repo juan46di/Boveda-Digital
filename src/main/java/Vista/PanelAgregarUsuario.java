@@ -160,7 +160,6 @@ public class PanelAgregarUsuario extends JPanel {
             lblQRImagen.setText(""); // Quita el placeholder de texto
             lblQRImagen.setBorder(null); // Remueve la línea punteada temporal
             
-            // 🔧 SOLUCIÓN: Extraemos la imagen y la escalamos al tamaño exacto del JLabel (200x200)
             Image imgOriginal = qrImage.getImage();
             Image imgEscalada = imgOriginal.getScaledInstance(200, 200, Image.SCALE_SMOOTH);
             

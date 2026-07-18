@@ -195,7 +195,7 @@ public class PanelDetalleOficioEnviado extends JPanel{
             JPanel panelListaAdjuntos = new JPanel(new MigLayout("insets 0, gap 6", "[fill]", "[]6[]"));
             panelListaAdjuntos.setOpaque(false);
             for (int i = 0; i < adjuntos.size(); i++) {
-                panelListaAdjuntos.add(crearAdjuntoItem(adjuntos.get(i), adjuntosAccionDescargar.get(i), adjuntosAccionVer.get(i)), "gapright 5");
+                panelListaAdjuntos.add(new AdjuntoItem(adjuntos.get(i), adjuntosAccionDescargar.get(i), adjuntosAccionVer.get(i)), "gapright 5");
             }
             panelAdjuntos.add(panelListaAdjuntos);
         }
@@ -207,43 +207,5 @@ public class PanelDetalleOficioEnviado extends JPanel{
         add(lblContenidoTitulo, "wrap, growx 0, aligny top");
         add(scrollContenido, "grow, wrap");
         add(panelAdjuntos, "wrap, growx");
-    }
-    
-    private JPanel crearAdjuntoItem(String nombre, Runnable accionDescargar, Runnable accionVer) {
-        JPanel item = new JPanel(new MigLayout("insets 10 14, gap 10", "[fill][]", "[fill]")) {
-            @Override
-            protected void paintComponent(Graphics g) {
-                super.paintComponent(g);
-                Graphics2D g2d = (Graphics2D) g.create();
-                g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2d.setColor(new Color(30, 41, 59));
-                g2d.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 10, 10);
-                g2d.dispose();
-            }
-        };
-        item.setOpaque(false);
-        item.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        
-        JLabel lblNombre;
-
-        if (nombre.length () > 31) lblNombre = new JLabel(nombre.substring(0, 27) + "...");
-        else lblNombre = new JLabel(nombre);
-        lblNombre.setFont(new Font(FlatRobotoFont.FAMILY, Font.PLAIN, 12));
-        lblNombre.setForeground(new Color(203, 213, 225));
-        lblNombre.addMouseListener(new java.awt.event.MouseAdapter() {
-            @Override
-            public void mouseClicked(java.awt.event.MouseEvent evt) {accionVer.run();}
-        });
-
-        JButton btnDescargar = new JButton("⬇ Descargar");
-        btnDescargar.setFont(new Font(FlatRobotoFont.FAMILY, Font.PLAIN, 11));
-        btnDescargar.setForeground(new Color(59, 130, 246));
-        btnDescargar.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btnDescargar.addActionListener (e -> accionDescargar.run ());
-
-        item.add(lblNombre, "align left");
-        item.add(btnDescargar, "align right");
-
-        return item;
     }
 }
