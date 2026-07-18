@@ -66,16 +66,16 @@ public class PanelAgregarUsuario extends JPanel {
         panelCampos.setOpaque(false);
 
         panelCampos.add(new LabelForm ("Nombre Completo *", false), "wrap");
-        txtNombre = new CampoTexto("Ingrese nombres y apellidos...");
+        txtNombre = new CampoTextoSoloLetras("Ingrese nombres y apellidos...");
         panelCampos.add(txtNombre, "growx, wrap");
 
         panelCampos.add(new LabelForm ("User ID (Nombre de Usuario) *", false), "wrap");
-        txtUserId = new CampoTexto("Ej: juan.perez");
+        txtUserId = new CampoTexto("Ej: juan.perez87");
         panelCampos.add(txtUserId, "growx, wrap");
 
         panelCampos.add(new LabelForm ("Contraseña de Acceso *", false), "wrap");
         panelCampos.add(new LabelSubtitulo ("Debe incluir: un número, letra mayúscula y minúscula y un caractér especial (no espacios)."), "wrap");
-        txtPassword = new CampoContraseña ("Defina una contraseña (Entre 8 y 20 caracteres)");
+        txtPassword = new CampoContraseña ("Defina una contraseña (Entre 8 y 24 caracteres)");
         
         panelCampos.add(txtPassword, "growx, wrap");
 

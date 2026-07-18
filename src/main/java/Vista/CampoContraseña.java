@@ -10,6 +10,7 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
 import javax.swing.JPasswordField;
+import javax.swing.text.DocumentFilter;
 
 /**
  *
@@ -25,6 +26,34 @@ public class CampoContraseña extends JPasswordField{
         setForeground(new Color(203, 213, 225));
         setBackground(new Color(30, 41, 59));
         setCaretColor(new Color(241, 245, 249));
+        
+        ((javax.swing.text.AbstractDocument) getDocument()).setDocumentFilter(new javax.swing.text.DocumentFilter() {
+            int limite = 24; 
+            
+            @Override
+            public void insertString(DocumentFilter.FilterBypass fb, int offset, String string, javax.swing.text.AttributeSet attr) throws javax.swing.text.BadLocationException {
+                if (string != null && (fb.getDocument().getLength() + string.length()) <= limite) {
+                    super.insertString(fb, offset, string, attr);
+                } else {
+                    java.awt.Toolkit.getDefaultToolkit().beep();
+                }
+            }
+
+            @Override
+            public void replace(DocumentFilter.FilterBypass fb, int offset, int length, String text, javax.swing.text.AttributeSet attrs) throws javax.swing.text.BadLocationException {
+                if (text == null) return;
+                int espacioDisponible = limite - fb.getDocument().getLength() + length;
+
+                if (espacioDisponible >= text.length()) {
+                    super.replace(fb, offset, length, text, attrs);
+                } else if (espacioDisponible > 0) {
+                    super.replace(fb, offset, length, text.substring(0, espacioDisponible), attrs);
+                    java.awt.Toolkit.getDefaultToolkit().beep();
+                } else {
+                    java.awt.Toolkit.getDefaultToolkit().beep();
+                }
+            }
+        });
     }
     
     public CampoContraseña (String placeHolder) {
@@ -34,7 +63,6 @@ public class CampoContraseña extends JPasswordField{
     
     @Override
     public Dimension getMinimumSize() {
-        // 🔧 Mantiene el ancho mínimo original, pero bloquea la altura mínima en 44px
         return new Dimension(super.getMinimumSize().width, 40);
     }
 }

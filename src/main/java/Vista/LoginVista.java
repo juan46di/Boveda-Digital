@@ -99,14 +99,10 @@ public class LoginVista extends JFrame {
         lblLogo.setHorizontalAlignment(SwingConstants.CENTER);
 
         // Título
-        JLabel lblTitulo = new JLabel("Bienvenido");
-        lblTitulo.setFont(new Font(FlatRobotoFont.FAMILY, Font.BOLD, 24));
-        lblTitulo.setForeground(new Color(248, 250, 252));
+        JLabel lblTitulo = new LabelForm("Bienvenido", true);
 
         // Subtítulo
-        JLabel lblSub = new JLabel("Ingresa tus credenciales para continuar");
-        lblSub.setFont(new Font(FlatRobotoFont.FAMILY, Font.PLAIN, 13));
-        lblSub.setForeground(new Color(148, 163, 184));
+        JLabel lblSub = new LabelSubtitulo("Ingresa tus credenciales para continuar");
 
         // Campo Usuario
         txtUsuario = new CampoTexto ("Usuario");

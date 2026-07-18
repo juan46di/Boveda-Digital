@@ -268,8 +268,8 @@ public class ModuloSeguridad {
        }
 
        // 1. Validar Longitud (Mínimo 8, Máximo 20)
-       if (password.length() < 8 || password.length() > 20) {
-           return "La contraseña debe tener entre 8 y 20 caracteres.";
+       if (password.length() < 8 || password.length() > 24) {
+           return "La contraseña debe tener entre 8 y 24 caracteres.";
        }
 
        // 2. Validar que no contenga espacios en blanco

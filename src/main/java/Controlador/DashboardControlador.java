@@ -90,7 +90,11 @@ public class DashboardControlador {
         vista.getPanelEnviados().setAccionNuevoOficio (accionNuevoOficio);
         vista.getPanelRecibidos().setAccionNuevoOficio (accionNuevoOficio);
         
-        vista.getPanelNuevoOficio().setAccionDependencia(() -> vista.getPanelNuevoOficio().setUsuarios(modelo.getUsuariosDependencia (vista.getPanelNuevoOficio().getIdDependencia())));
+        vista.getPanelNuevoOficio().setAccionDependencia(() -> {
+            List <String> usuarios = modelo.getUsuariosDependencia (vista.getPanelNuevoOficio().getIdDependencia());
+            usuarios.remove (modelo.getUsuarioActual().getNombre()+ " (" + modelo.getUsuarioActual().getUserId() + ")");
+            vista.getPanelNuevoOficio().setUsuarios(usuarios);
+         });
         
         vista.getPanelNuevoOficio().setAccionVolver (() -> vista.mostrarPanel ("RECIBIDOS"));
         
@@ -390,7 +394,7 @@ public class DashboardControlador {
                         }
                     }
                 } catch (Exception e) {
-                    System.err.println("Error al procesar recibidos en segundo plano: " + e.getMessage());
+                    System.err.println("Error al procesar usuarios en segundo plano: " + e.getMessage());
                 } finally {
                     vista.setCursor(Cursor.getDefaultCursor());
                     vista.getPanelGestionUsuarios().actualizarPaginacion(modelo.getTotalUsuarios());
@@ -544,7 +548,7 @@ public class DashboardControlador {
 
             System.out.println("Datos de oficio cargado!");
             if (!(modelo.getUsuarioActual() instanceof UsuarioFirmante)) {
-                vista.mostrarDetalleOficio(String.valueOf(oficio.getId()), oficio.getUserIdRemitente(), oficio.getAsunto(), 
+                vista.mostrarDetalleOficioRecibido(String.valueOf(oficio.getId()), oficio.getUserIdRemitente(), oficio.getAsunto(), 
                     fechaRecepcion, fechaEmision, estado, oficio.getCuerpo(), modelo.getUsuarioActual().getDependencia().getDireccion(), 
                     adjuntos, adjuntosAccionDescargar, adjuntosAccionVer, verFirmasAccion);
             } else {

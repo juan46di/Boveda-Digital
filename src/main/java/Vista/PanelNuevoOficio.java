@@ -46,9 +46,6 @@ public class PanelNuevoOficio extends JPanel {
     private JButton btnAdjuntar;
     private JLabel lblContadorArchivos;
     
-    private boolean hoverNuevo = false;
-    private boolean pressedNuevo = false;
-    
     public PanelNuevoOficio() {
         setLayout(new MigLayout("fillx, insets 24", "[fill]", "[]12[grow]20[]"));
         setOpaque(true);
@@ -60,8 +57,6 @@ public class PanelNuevoOficio extends JPanel {
 
         JLabel lblTitulo = new LabelForm ("Nuevo Oficio", true);
         JLabel lblSubtitulo = new LabelSubtitulo ("Crear y enviar una nueva comunicación oficial");
-//        lblSubtitulo.setFont(new Font(FlatRobotoFont.FAMILY, Font.PLAIN, 12));
-//        lblSubtitulo.setForeground(new Color(148, 163, 184));
 
         JPanel panelTitulo = new JPanel(new MigLayout("insets 0", "[fill]", "[]3[]"));
         panelTitulo.setOpaque(false);
@@ -80,7 +75,7 @@ public class PanelNuevoOficio extends JPanel {
 
         // 1. ASUNTO
         JLabel lblAsunto = new LabelForm ("Asunto *", false);
-        txtAsunto = new CampoTexto ("Ingrese el asunto del oficio...");
+        txtAsunto = new CampoTexto ("Ingrese el asunto del oficio...", 50);
 
         // 2. DEPENDENCIA DESTINO
         JLabel lblDependenciaDestino = new LabelForm ("Dependencia Destino *", false);
